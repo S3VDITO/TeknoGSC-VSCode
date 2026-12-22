@@ -33,6 +33,9 @@ function parseDocument(doc) {
 
 function indexDocument(doc) {
     if (!isGsc(doc)) return;
+    // read-only stock-source viewers (gsc-stock: scheme) must NOT pollute the
+    // workspace index — thousands of stock functions would flood completions
+    if (doc.uri && doc.uri.scheme && doc.uri.scheme !== "file") return;
     const key = doc.uri.fsPath.toLowerCase();
     const parsed = parseDocument(doc);
     state.functionsByFile.set(key, parsed.funcs);

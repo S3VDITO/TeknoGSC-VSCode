@@ -8,6 +8,7 @@ const diag = require("./diagnostics");
 const providers = require("./providers");
 const semanticTokens = require("./semanticTokens");
 const formatter = require("./formatter");
+const stockSource = require("./stockSource");
 
 function activate(context) {
     // --- workspace symbol index ------------------------------------------------
@@ -76,6 +77,8 @@ function activate(context) {
     // --- hover ------------------------------------------------------------------
     context.subscriptions.push(vscode.languages.registerHoverProvider({ language: "gsc" }, {
         provideHover(doc, position) {
+            const linePrefix = doc.lineAt(position.line).text.slice(0, position.character);
+            const callMatch = linePrefix.match(/([\w\\]+)::(\w*)$/);
             const range = doc.getWordRangeAtPosition(position, /[\w:]+/);
             if (!range) return;
             const word = doc.getText(range).toLowerCase();
@@ -89,24 +92,54 @@ function activate(context) {
                     return new vscode.Hover(md);
                 }
             }
+            // script-call target with no custom implementation: point at the stock original
+            if (callMatch) {
+                const stock = stockSource.resolveRepoSource(callMatch[1]);
+                const hasCustom = workspaceIndex.includeToFiles(callMatch[1]).some((f) => (workspaceIndex.state.functionsByFile.get(f) || []).some((x) => x.name.toLowerCase() === callMatch[2].toLowerCase()));
+                if (!hasCustom) {
+                    const md = new vscode.MarkdownString();
+                    md.appendMarkdown(`**${callMatch[2]}** — no custom implementation in the workspace. `);
+                    md.appendMarkdown(stock ? "F12 opens the **stock original** (read-only)." : "F12 decompiles the game's stock script on demand.");
+                    return new vscode.Hover(md);
+                }
+            }
             return null;
         },
     }));
 
-    // --- definitions --------------------------------------------------------------
+    // --- definitions (custom first, stock original as fallback/second target) -----
     context.subscriptions.push(vscode.languages.registerDefinitionProvider({ language: "gsc" }, {
-        provideDefinition(doc, position) {
-            const range = doc.getWordRangeAtPosition(position);
-            if (!range) return null;
-            const word = doc.getText(range);
-            // simple scan: find the first indexed file defining this name
-            for (const [fileKey, funcs] of workspaceIndex.state.functionsByFile) {
-                const fn = funcs.find((f) => f.name === word);
-                if (fn) {
-                    return new vscode.Location(vscode.Uri.file(fileKey), new vscode.Position(fn.line, 0));
+        async provideDefinition(doc, position) {
+            const results = [];
+            const linePrefix = doc.lineAt(position.line).text.slice(0, position.character);
+            const callMatch = linePrefix.match(/([\w\\]+)::(\w*)$/);
+            const wordRange = doc.getWordRangeAtPosition(position);
+            const word = wordRange ? doc.getText(wordRange) : "";
+
+            if (callMatch && word.toLowerCase() === callMatch[2].toLowerCase()) {
+                // cursor sits on the target of maps\mp\_x::func
+                const includePath = callMatch[1];
+                const func = callMatch[2];
+                for (const fileKey of workspaceIndex.includeToFiles(includePath)) {
+                    const fn = (workspaceIndex.state.functionsByFile.get(fileKey) || []).find((f) => f.name.toLowerCase() === func.toLowerCase());
+                    if (fn) results.push(new vscode.Location(vscode.Uri.file(fileKey), new vscode.Position(fn.line, 0)));
+                }
+                const stock = await stockSource.stockDefinition(includePath, func, true);
+                if (stock) results.push(new vscode.Location(stock.uri, stock.range));
+                if (results.length) return results;
+            }
+
+            // plain workspace lookup (your own functions)
+            if (word) {
+                for (const [fileKey, funcs] of workspaceIndex.state.functionsByFile) {
+                    const fn = funcs.find((f) => f.name === word);
+                    if (fn) {
+                        results.push(new vscode.Location(vscode.Uri.file(fileKey), new vscode.Position(fn.line, 0)));
+                        break;
+                    }
                 }
             }
-            return null;
+            return results.length ? results : null;
         },
     }));
 
@@ -119,6 +152,7 @@ function activate(context) {
     providers.registerDocumentLinks(context);
     semanticTokens.registerSemanticTokens(context);
     formatter.registerFormatter(context);
+    stockSource.registerStockViewer(context);   // go-to-original + browse stock scripts
 
     // --- commands -----------------------------------------------------------------
     context.subscriptions.push(vscode.commands.registerCommand("teknoGsc.compileFile", async () => {

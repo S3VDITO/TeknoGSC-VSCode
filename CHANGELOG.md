@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] - 2026-12-23
+
+### Added
+- **Go to the original (stock source fallback).** F12 / Ctrl+Click on a script-call target (`maps\mp\_utility::_giveweapon`) now resolves in priority order: (1) custom implementation in the workspace, (2) decompiled stock source from an `iw5-scripts` clone (auto-probed next to the workspace or in the home dir, or set `teknoGsc.stockScriptsPath`), (3) the game's stock `.gscbin` **decompiled on demand** with the bundled gsc-tool (cached per session). When both custom and stock exist, Peek Definitions (Alt+F12) offers both.
+- **Read-only stock viewer** — stock scripts open as virtual documents (scheme `gsc-stock:`), so they can never be edited by accident; syntax highlighting applies, and the view scrolls straight to the function.
+- **TeknoGSC: Browse stock scripts** — QuickPick over the whole dump (repo mode) or the game's stock folder (decompile-on-open mode).
+- **TeknoGSC: Open stock original for script call under cursor** — same resolution as F12, usable from a keybinding.
+- Hover on a script-call target without a custom implementation now says the original will be opened instead.
+
+### Fixed
+- Stock-viewer documents no longer leak into the workspace symbol index (they would have flooded completions with stock functions).
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

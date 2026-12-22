@@ -31,7 +31,7 @@ The extension ships **`bin/gsc-tool.exe` bundled** - zero setup, it is the same 
 * **455 builtin functions + 781 builtin methods** (extracted from gsc-tool's IW5 tables) with completions and hovers.
 * Workspace completions: every function defined in your `.gsc` files, including `#include`d scripts.
 * Cross-script calls: type `maps\mp\yourmod\thing::` and get that script's functions.
-* Go-to-definition for workspace functions (F12).
+* **Go-to-definition for workspace functions (F12), with stock fallback:** `self maps\mp\_utility::_giveweapon( var_0 );` — F12 opens YOUR custom `maps/mp/_utility.gsc` if you have one, otherwise the **decompiled stock original** (read-only). Resolution order: workspace custom → `iw5-scripts` clone (`teknoGsc.stockScriptsPath`, or auto-probed next to the workspace / in `~`) → the game's `custom_scripts/stock/*.gscbin` decompiled on demand with the bundled gsc-tool. `Alt+F12` (Peek) shows custom + original side by side. **TeknoGSC: Browse stock scripts** lists the whole dump.
 
 ### Diagnostics (the real compiler)
 * `[ERROR]:compiler:<file>:<line>:<col>: ...` from `gsc-tool -m comp -g iw5 -s pc` mapped onto squiggles.

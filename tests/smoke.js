@@ -39,6 +39,12 @@ require.cache["vscode-mock"] = { id: "vscode-mock", filename: "vscode-mock", loa
 
 const diag = require("../src/diagnostics");
 const formatter = require("../src/formatter");
+const stockSource = require("../src/stockSource");
+
+// configurable settings for the mock
+const SETTINGS = {};
+vscode.workspace.getConfiguration = () => ({ get: (k, dflt) => (SETTINGS[k] !== undefined ? SETTINGS[k] : (k === "lintEnabled" ? true : dflt)) });
+vscode.Uri.from = (parts) => ({ scheme: parts.scheme, authority: parts.authority, path: parts.path, fsPath: parts.path, toString: () => parts.scheme + "://" + parts.authority + parts.path });
 
 let failures = 0;
 function check(name, cond, detail) {
@@ -147,10 +153,43 @@ check("rule: true/false info", lint("foo()\n{\n\tlevel.x = true;\n}\n").some((h)
     check("grammar: builtins inlined", /iprintln/.test(g.repository["builtin-functions"].patterns[0].match));
     check("grammar: no /$ dev block", JSON.stringify(g.repository).indexOf("dev2") === -1 || !g.repository.devblocks);
     const pkg = require("../package.json");
-    check("package.json: valid, v0.2.0", pkg.version === "0.2.0");
+    check("package.json: valid, v0.3.0", pkg.version === "0.3.0");
     check("package.json: icon exists", fs.existsSync(path.join(__dirname, "..", pkg.icon)));
     check("snippets: valid JSON", Array.isArray(Object.keys(require("../snippets/gsc.json"))));
 }
 
-console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);
-process.exit(failures === 0 ? 0 : 1);
+// --- 5. stock source resolution -------------------------------------------------
+(async () => {
+    const dump = "C:/Users/evgen/iw5-scripts";
+    if (fs.existsSync(path.join(dump, "maps", "mp", "_utility.gsc"))) {
+        SETTINGS["stockScriptsPath"] = dump;
+        stockSource.resetRootCache();
+        const root = stockSource.repoRoot();
+        check("stock: root resolves from setting", root.type === "repo");
+        const src = stockSource.resolveRepoSource("maps\\mp\\_utility");
+        check("stock: include path resolves to file", !!src && fs.existsSync(src.file), JSON.stringify(src));
+        const text = fs.readFileSync(src.file, "utf8");
+        const hit = stockSource.findFunctionLine(text, "_giveweapon");
+        check("stock: _giveweapon found in _utility.gsc", !!hit && hit.line > 1000, JSON.stringify(hit));
+        const miss = stockSource.findFunctionLine(text, "not_a_real_function_xyz");
+        check("stock: missing function returns null", miss === null);
+        const loc = await stockSource.stockDefinition("maps\\mp\\_utility", "_giveweapon", false);
+        check("stock: stockDefinition returns virtual doc location", !!loc && loc.uri.scheme === "gsc-stock" && loc.uri.path.endsWith(".gsc"), JSON.stringify(loc && loc.uri));
+        const rel = stockSource.includeToRel("maps\\mp\\_utility");
+        check("stock: includeToRel normalizes", rel === "maps/mp/_utility");
+        delete SETTINGS["stockScriptsPath"];
+        stockSource.resetRootCache();
+        // auto-probe: homedir clone should be found without the setting
+        const auto = stockSource.repoRoot();
+        check("stock: auto-probe finds ~/iw5-scripts", auto.type === "repo");
+        stockSource.resetRootCache();
+    } else {
+        console.log("  skip stock tests (no iw5-scripts clone)");
+    }
+    finish();
+})().catch((e) => { console.error(e); process.exit(1); });
+
+function finish() {
+    console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);
+    process.exit(failures === 0 ? 0 : 1);
+}

@@ -2,7 +2,7 @@
   "name": "teknogsc-vscode",
   "displayName": "TeknoGSC - GSC for TeknoMW3",
   "description": "GSC language support for TeknoMW3 / TeknoGSC: rich syntax highlighting, IntelliSense (IW5 builtins + workspace), real-compiler diagnostics, engine-lesson lint rules, snippets and a safe formatter.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "S3VDITO",
   "license": "GPL-3.0",
   "repository": {
@@ -87,6 +87,16 @@
         "category": "TeknoGSC"
       },
       {
+        "command": "teknoGsc.openStock",
+        "title": "TeknoGSC: Open stock original for script call under cursor",
+        "category": "TeknoGSC"
+      },
+      {
+        "command": "teknoGsc.browseStock",
+        "title": "TeknoGSC: Browse stock scripts (originals)",
+        "category": "TeknoGSC"
+      },
+      {
         "command": "teknoGsc.reindex",
         "title": "TeknoGSC: Rebuild workspace symbol index",
         "category": "TeknoGSC"
@@ -95,6 +105,11 @@
     "configuration": {
       "title": "TeknoGSC",
       "properties": {
+        "teknoGsc.stockScriptsPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to a decompiled stock script dump (e.g. an iw5-scripts clone: maps/, common_scripts/ inside). Empty = probe an iw5-scripts folder next to the workspace or in the home dir. Used by go-to-definition fallback and Browse stock scripts."
+        },
         "teknoGsc.gscToolPath": {
           "type": "string",
           "default": "",
