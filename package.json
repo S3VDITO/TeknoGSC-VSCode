@@ -1,0 +1,63 @@
+{
+  "name": "teknogsc-vscode",
+  "displayName": "TeknoGSC - GSC for TeknoMW3",
+  "description": "GSC language support for TeknoMW3 / TeknoGSC: syntax, IntelliSense (IW5 builtins + workspace), real-compiler diagnostics and TeknoGSC-specific lint rules.",
+  "version": "0.1.0",
+  "publisher": "S3VDITO",
+  "license": "GPL-3.0",
+  "repository": { "type": "git", "url": "https://github.com/S3VDITO/TeknoGSC-VSCode" },
+  "engines": { "vscode": "^1.70.0" },
+  "categories": ["Programming Languages", "Linters"],
+  "activationEvents": ["onLanguage:gsc"],
+  "main": "./src/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "gsc",
+        "aliases": ["GSC", "gsc"],
+        "extensions": [".gsc", ".csc", ".gsh"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      { "language": "gsc", "scopeName": "source.gsc", "path": "./syntaxes/gsc.tmLanguage.json" }
+    ],
+    "commands": [
+      { "command": "teknoGsc.compileFile", "title": "TeknoGSC: Compile current file", "category": "TeknoGSC" },
+      { "command": "teknoGsc.compileWorkspace", "title": "TeknoGSC: Compile all .gsc in workspace", "category": "TeknoGSC" },
+      { "command": "teknoGsc.deploy", "title": "TeknoGSC: Deploy custom_scripts to game folder", "category": "TeknoGSC" },
+      { "command": "teknoGsc.reindex", "title": "TeknoGSC: Rebuild workspace symbol index", "category": "TeknoGSC" }
+    ],
+    "configuration": {
+      "title": "TeknoGSC",
+      "properties": {
+        "teknoGsc.gscToolPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to gsc-tool.exe. Empty = try sibling TeknoGSC checkout (../TeknoGSC-ref/tools/gsc-tool.exe, ../TeknoGSC/tools/gsc-tool.exe)."
+        },
+        "teknoGsc.gameDir": {
+          "type": "string",
+          "default": "",
+          "description": "TeknoMW3 game folder (contains iw5mp_server.exe, custom_scripts/). Used by the Deploy command."
+        },
+        "teknoGsc.compileOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run the real gsc-tool compiler on save and show errors as diagnostics."
+        },
+        "teknoGsc.compileOnChange": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also compile on every change (debounced). Off by default."
+        },
+        "teknoGsc.lintEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "TeknoGSC-specific instant lint rules (#define trap, stock entry point names, string indexing, bot switchtoweapon, unresolved includes)."
+        }
+      }
+    }
+  },
+  "scripts": {}
+}
