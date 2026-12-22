@@ -153,7 +153,7 @@ check("rule: true/false info", lint("foo()\n{\n\tlevel.x = true;\n}\n").some((h)
     check("grammar: builtins inlined", /iprintln/.test(g.repository["builtin-functions"].patterns[0].match));
     check("grammar: no /$ dev block", JSON.stringify(g.repository).indexOf("dev2") === -1 || !g.repository.devblocks);
     const pkg = require("../package.json");
-    check("package.json: valid, v0.3.0", pkg.version === "0.3.0");
+    check("package.json: valid, v0.3.1", pkg.version === "0.3.1");
     check("package.json: icon exists", fs.existsSync(path.join(__dirname, "..", pkg.icon)));
     check("snippets: valid JSON", Array.isArray(Object.keys(require("../snippets/gsc.json"))));
 }
@@ -177,6 +177,14 @@ check("rule: true/false info", lint("foo()\n{\n\tlevel.x = true;\n}\n").some((h)
         check("stock: stockDefinition returns virtual doc location", !!loc && loc.uri.scheme === "gsc-stock" && loc.uri.path.endsWith(".gsc"), JSON.stringify(loc && loc.uri));
         const rel = stockSource.includeToRel("maps\\mp\\_utility");
         check("stock: includeToRel normalizes", rel === "maps/mp/_utility");
+        // include-chain resolution: the document link / F12-on-include target
+        const providersMod = require("../src/providers");
+        const t1 = providersMod.resolveIncludeTarget("maps\\mp\\_utility");
+        check("stock: include target -> stock-repo virtual doc", !!t1 && t1.kind === "stock-repo" && t1.uri.path.endsWith("_utility.gsc"), JSON.stringify(t1 && t1.uri));
+        const t2 = providersMod.resolveIncludeTarget("maps\\mp\\does_not_exist_xyz");
+        const decompPossible = t2 && t2.kind === "stock-decomp";
+        check("stock: unknown include -> null or stock-decomp (never raw .gscbin)", t2 === null || decompPossible, JSON.stringify(t2));
+        if (decompPossible) check("stock: decomp target uri has .gsc ext", t2.uri.authority === "decomp" && t2.uri.path.endsWith(".gsc"));
         delete SETTINGS["stockScriptsPath"];
         stockSource.resetRootCache();
         // auto-probe: homedir clone should be found without the setting

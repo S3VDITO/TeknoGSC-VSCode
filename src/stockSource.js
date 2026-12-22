@@ -24,6 +24,7 @@ const state = {
     rootCache: undefined,          // { type: "repo", root } | { type: "none" }
     decompCache: new Map(),        // rel path -> decompiled text
     pendingReveals: new Map(),     // uri string -> line to reveal
+    onDecompReady: null,           // vscode.EventEmitter — refreshes open decomp docs
 };
 
 function cfg() {
@@ -161,7 +162,15 @@ function decompiledText(rel, includePath) {
                 if (fs.existsSync(outFile)) text = fs.readFileSync(outFile, "utf8");
             } catch (e) { /* keep null */ }
             try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
-            if (text !== null) state.decompCache.set(rel, text);
+            if (text !== null) {
+                state.decompCache.set(rel, text);
+                // an already-open virtual doc (clicked before the decompile finished)
+                // must refresh once the content arrives
+                if (state.onDecompReady) {
+                    const uri = vscode.Uri.from({ scheme: SCHEME, authority: "decomp", path: "/" + rel + ".gsc" });
+                    state.onDecompReady.fire(uri);
+                }
+            }
             resolve(text);
         });
         proc.on("error", () => {
@@ -173,12 +182,33 @@ function decompiledText(rel, includePath) {
 
 // --- viewer --------------------------------------------------------------------------
 
+// The single source of truth for where an include path leads. Used by the
+// document-link provider AND the definition provider (cursor inside an #include).
+// NEVER links to a raw .gscbin — binary files are useless to read.
+function stockIncludeTarget(includePath) {
+    const files = require("./workspaceIndex").includeToFiles(includePath);
+    if (files.length) return { kind: "workspace", uri: vscode.Uri.file(files[0]) };
+    const repo = resolveRepoSource(includePath);
+    if (repo) {
+        return { kind: "stock-repo", uri: vscode.Uri.from({ scheme: SCHEME, authority: "repo", path: "/" + repo.rel }) };
+    }
+    const rel = includeToRel(includePath);
+    if (findGscbin(rel)) {
+        return { kind: "stock-decomp", uri: vscode.Uri.from({ scheme: SCHEME, authority: "decomp", path: "/" + rel + ".gsc" }) };
+    }
+    return null;
+}
+
 function registerStockViewer(context) {
+    state.onDecompReady = new vscode.EventEmitter();
     const provider = {
+        onDidChange: state.onDecompReady.event,
         provideTextDocumentContent(uri) {
             if (uri.authority === "decomp") {
                 const key = uri.path.replace(/^\//, "").replace(/\.(gsc|csc|gsh)$/i, "").toLowerCase();
-                return state.decompCache.get(key) || "";
+                if (state.decompCache.has(key)) return state.decompCache.get(key);
+                return `// TeknoGSC: decompiling ${key} ...
+// (the view refreshes automatically when the bundled gsc-tool finishes)`;
             }
             const rel = uri.path.replace(/^\//, "");
             const root = repoRoot();
@@ -190,9 +220,20 @@ function registerStockViewer(context) {
     };
     context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider(SCHEME, provider));
 
-    // pending reveals: once the virtual doc opens, scroll to the function line
+    // pending reveals: once the virtual doc opens, scroll to the function line;
+    // decomp-authority docs opened BEFORE the decompile finished get their content
+    // lazily (provider onDidChange refreshes them) — kick the decompile off here
     context.subscriptions.push(vscode.workspace.onDidOpenTextDocument(async (doc) => {
         if (doc.uri.scheme !== SCHEME) return;
+        if (doc.uri.authority === "decomp") {
+            const rel = doc.uri.path.replace(/^\//, "").replace(/\.(gsc|csc|gsh)$/i, "").toLowerCase();
+            if (!state.decompCache.has(rel) && findGscbin(rel)) {
+                vscode.window.withProgress(
+                    { location: vscode.ProgressLocation.Notification, title: `TeknoGSC: decompiling ${rel}...` },
+                    () => decompiledText(rel, rel)
+                );
+            }
+        }
         const pending = state.pendingReveals.get(doc.uri.toString());
         state.pendingReveals.delete(doc.uri.toString());
         if (pending === undefined) return;
@@ -275,4 +316,4 @@ function registerStockViewer(context) {
     }));
 }
 
-module.exports = { SCHEME, registerStockViewer, stockDefinition, resolveRepoSource, findFunctionLine, includeToRel, repoRoot, resetRootCache, decompiledText };
+module.exports = { SCHEME, registerStockViewer, stockDefinition, resolveRepoSource, findFunctionLine, includeToRel, repoRoot, resetRootCache, decompiledText, stockIncludeTarget };

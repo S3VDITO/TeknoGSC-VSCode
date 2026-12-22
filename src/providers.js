@@ -8,6 +8,7 @@ const fs = require("fs");
 const workspaceIndex = require("./workspaceIndex");
 const builtins = require("./builtins");
 const diag = require("./diagnostics");
+const stockSource = require("./stockSource");
 
 // --- shared helpers -----------------------------------------------------------
 
@@ -308,6 +309,13 @@ function registerFolding(context) {
 
 // --- document links (#include) ------------------------------------------------------
 
+// Where does an include path lead? workspace file (editable) or the stock original
+// as a read-only virtual doc (repo dump, or lazy on-demand decompile). A raw
+// .gscbin is NEVER a link target — a binary blob is not something you can read.
+function resolveIncludeTarget(target) {
+    return stockSource.stockIncludeTarget(target);
+}
+
 function registerDocumentLinks(context) {
     context.subscriptions.push(vscode.languages.registerDocumentLinkProvider({ language: "gsc" }, {
         provideDocumentLinks(doc) {
@@ -317,25 +325,15 @@ function registerDocumentLinks(context) {
             let m;
             while ((m = incRe.exec(text)) !== null) {
                 const target = m[1];
-                const start = doc.positionAt(m.index + m[0].indexOf(target));
-                const range = new vscode.Range(start, textToPosition(text, m.index + m[0].indexOf(target) + target.length));
-                const files = workspaceIndex.includeToFiles(target);
-                if (files.length) {
-                    links.push(new vscode.DocumentLink(range, vscode.Uri.file(files[0])));
-                    continue;
-                }
-                const stock = diag.stockDir();
-                if (stock) {
-                    const norm = target.replace(/\\/g, "/");
-                    for (const ext of [".gscbin", ".gsc"]) {
-                        const p = path.join(stock, norm + ext);
-                        if (fs.existsSync(p)) { links.push(new vscode.DocumentLink(range, vscode.Uri.file(p))); break; }
-                    }
-                }
+                const startIdx = m.index + m[0].indexOf(target);
+                const start = doc.positionAt(startIdx);
+                const range = new vscode.Range(start, textToPosition(text, startIdx + target.length));
+                const t = resolveIncludeTarget(target);
+                if (t) links.push(new vscode.DocumentLink(range, t.uri));
             }
             return links;
         },
     }));
 }
 
-module.exports = { registerDocumentSymbols, registerWorkspaceSymbols, registerSignatureHelp, registerRename, registerFolding, registerDocumentLinks, wordRe, textToPosition };
+module.exports = { registerDocumentSymbols, registerWorkspaceSymbols, registerSignatureHelp, registerRename, registerFolding, registerDocumentLinks, wordRe, textToPosition, resolveIncludeTarget };

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.1] - 2026-12-23
+
+### Fixed
+- **Ctrl+Click on `#include` no longer opens a raw `.gscbin` binary.** Include links now resolve through the same chain as go-to-definition: workspace custom copy (editable) → `iw5-scripts` stock dump (read-only virtual doc) → the game's stock `.gscbin` **lazily decompiled on open** (a placeholder shows "decompiling…" and the view refreshes automatically when the bundled tool finishes). A binary blob is never a link target.
+
+### Added
+- **F12 on an `#include` path** opens the script the include resolves to — your custom copy first, otherwise the stock original.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added

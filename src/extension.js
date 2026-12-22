@@ -112,9 +112,22 @@ function activate(context) {
         async provideDefinition(doc, position) {
             const results = [];
             const linePrefix = doc.lineAt(position.line).text.slice(0, position.character);
+            const lineText = doc.lineAt(position.line).text;
             const callMatch = linePrefix.match(/([\w\\]+)::(\w*)$/);
             const wordRange = doc.getWordRangeAtPosition(position);
             const word = wordRange ? doc.getText(wordRange) : "";
+
+            // cursor inside an #include path: F12 opens the script — your custom copy
+            // if one exists, otherwise the stock original (read-only)
+            const incMatch = lineText.match(/^[ \t]*#include[ \t]+([A-Za-z_][\w\\:]*)/);
+            if (incMatch) {
+                const pathStart = lineText.indexOf(incMatch[1]);
+                const pathEnd = pathStart + incMatch[1].length;
+                if (position.character >= pathStart && position.character <= pathEnd) {
+                    const target = stockSource.stockIncludeTarget(incMatch[1]);
+                    if (target) return [new vscode.Location(target.uri, new vscode.Range(0, 0, 0, 0))];
+                }
+            }
 
             if (callMatch && word.toLowerCase() === callMatch[2].toLowerCase()) {
                 // cursor sits on the target of maps\mp\_x::func
