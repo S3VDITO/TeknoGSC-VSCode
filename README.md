@@ -8,7 +8,7 @@ VS Code extension for **GSC modding under TeknoGSC** (TeknoMW3 dedicated servers
 2. Reload VS Code (`Developer: Reload Window`).
 3. Open your `custom_scripts/` folder (the one with `maps/` inside — the layout the game loads).
 
-The extension looks for `gsc-tool.exe` automatically: sibling checkouts (`../TeknoGSC-ref/tools`, `../TeknoGSC/tools`), the workspace's own `tools/`, or set `teknoGsc.gscToolPath`. It is the **same compiler the server links in-process**, so a clean compile here is a clean compile in the game — byte-identical bytecode.
+The extension ships **`bin/gsc-tool.exe` bundled** - zero setup, it is the same compiler the server links in-process, so a clean compile here is a clean compile in the game (byte-identical bytecode). Override with `teknoGsc.gscToolPath` if you want another build (sibling checkouts `../TeknoGSC-ref/tools`, `../TeknoGSC/tools` are also probed).
 
 ## Features
 

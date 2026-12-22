@@ -2,31 +2,68 @@
   "name": "teknogsc-vscode",
   "displayName": "TeknoGSC - GSC for TeknoMW3",
   "description": "GSC language support for TeknoMW3 / TeknoGSC: syntax, IntelliSense (IW5 builtins + workspace), real-compiler diagnostics and TeknoGSC-specific lint rules.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "S3VDITO",
   "license": "GPL-3.0",
-  "repository": { "type": "git", "url": "https://github.com/S3VDITO/TeknoGSC-VSCode" },
-  "engines": { "vscode": "^1.70.0" },
-  "categories": ["Programming Languages", "Linters"],
-  "activationEvents": ["onLanguage:gsc"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/S3VDITO/TeknoGSC-VSCode"
+  },
+  "engines": {
+    "vscode": "^1.70.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
+  "activationEvents": [
+    "onLanguage:gsc"
+  ],
   "main": "./src/extension.js",
   "contributes": {
     "languages": [
       {
         "id": "gsc",
-        "aliases": ["GSC", "gsc"],
-        "extensions": [".gsc", ".csc", ".gsh"],
+        "aliases": [
+          "GSC",
+          "gsc"
+        ],
+        "extensions": [
+          ".gsc",
+          ".csc",
+          ".gsh"
+        ],
         "configuration": "./language-configuration.json"
       }
     ],
     "grammars": [
-      { "language": "gsc", "scopeName": "source.gsc", "path": "./syntaxes/gsc.tmLanguage.json" }
+      {
+        "language": "gsc",
+        "scopeName": "source.gsc",
+        "path": "./syntaxes/gsc.tmLanguage.json"
+      }
     ],
     "commands": [
-      { "command": "teknoGsc.compileFile", "title": "TeknoGSC: Compile current file", "category": "TeknoGSC" },
-      { "command": "teknoGsc.compileWorkspace", "title": "TeknoGSC: Compile all .gsc in workspace", "category": "TeknoGSC" },
-      { "command": "teknoGsc.deploy", "title": "TeknoGSC: Deploy custom_scripts to game folder", "category": "TeknoGSC" },
-      { "command": "teknoGsc.reindex", "title": "TeknoGSC: Rebuild workspace symbol index", "category": "TeknoGSC" }
+      {
+        "command": "teknoGsc.compileFile",
+        "title": "TeknoGSC: Compile current file",
+        "category": "TeknoGSC"
+      },
+      {
+        "command": "teknoGsc.compileWorkspace",
+        "title": "TeknoGSC: Compile all .gsc in workspace",
+        "category": "TeknoGSC"
+      },
+      {
+        "command": "teknoGsc.deploy",
+        "title": "TeknoGSC: Deploy custom_scripts to game folder",
+        "category": "TeknoGSC"
+      },
+      {
+        "command": "teknoGsc.reindex",
+        "title": "TeknoGSC: Rebuild workspace symbol index",
+        "category": "TeknoGSC"
+      }
     ],
     "configuration": {
       "title": "TeknoGSC",
@@ -34,7 +71,7 @@
         "teknoGsc.gscToolPath": {
           "type": "string",
           "default": "",
-          "description": "Path to gsc-tool.exe. Empty = try sibling TeknoGSC checkout (../TeknoGSC-ref/tools/gsc-tool.exe, ../TeknoGSC/tools/gsc-tool.exe)."
+          "description": "Path to gsc-tool.exe. Empty = the bundled bin/gsc-tool.exe shipped with this extension."
         },
         "teknoGsc.gameDir": {
           "type": "string",

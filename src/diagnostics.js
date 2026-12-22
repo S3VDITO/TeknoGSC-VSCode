@@ -19,6 +19,9 @@ const DEFAULT_GAME = "C:/Games/Call of Duty - Modern Warfare 3";
 function findGscTool() {
     const cfg = vscode.workspace.getConfiguration("teknoGsc").get("gscToolPath");
     if (cfg && fs.existsSync(cfg)) return cfg;
+    // bundled with the extension (bin/gsc-tool.exe) - default
+    const bundled = path.join(__dirname, "..", "bin", "gsc-tool.exe");
+    if (fs.existsSync(bundled)) return bundled;
     const roots = vscode.workspace.workspaceFolders || [];
     const candidates = [];
     for (const root of roots) {
