@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.2] - 2026-12-23
+
+### Fixed
+- **Stock navigation worked only until the document was already open** ("works a couple of times, then stops"). The reveal was hooked to `onDidOpenTextDocument`, which fires only on the FIRST open of a URI — every subsequent F12 into the same stock file did nothing. Definition results are now plain `vscode.Location`s (VS Code reveals them natively, fresh or already-open), and the manual open path uses `showTextDocument` with a `selection`, which works for open documents too. The whole `pendingReveals` machinery is gone.
+- **Lazy decompilation could get stuck on the placeholder**: the kick lived in the same first-open-only event. It now lives inside the content provider itself (fires every time a placeholder is served), in-flight decompiles are deduplicated, and the `onDidChange` event refreshes open placeholder docs whenever the tool finishes.
+- Added an `Output` channel ("TeknoGSC Stock Source") logging every stock resolution decision — makes any future "it stopped working" diagnosable in seconds.
+
 ## [0.3.1] - 2026-12-23
 
 ### Fixed

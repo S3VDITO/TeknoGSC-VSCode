@@ -153,7 +153,7 @@ check("rule: true/false info", lint("foo()\n{\n\tlevel.x = true;\n}\n").some((h)
     check("grammar: builtins inlined", /iprintln/.test(g.repository["builtin-functions"].patterns[0].match));
     check("grammar: no /$ dev block", JSON.stringify(g.repository).indexOf("dev2") === -1 || !g.repository.devblocks);
     const pkg = require("../package.json");
-    check("package.json: valid, v0.3.1", pkg.version === "0.3.1");
+    check("package.json: valid, v0.3.2", pkg.version === "0.3.2");
     check("package.json: icon exists", fs.existsSync(path.join(__dirname, "..", pkg.icon)));
     check("snippets: valid JSON", Array.isArray(Object.keys(require("../snippets/gsc.json"))));
 }

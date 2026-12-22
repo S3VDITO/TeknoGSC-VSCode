@@ -11,6 +11,16 @@
 // Stock files open as VIRTUAL read-only documents (scheme `gsc-stock:`) so a
 // curious Ctrl+S can never pollute the dump; language highlighting follows the
 // `.gsc` extension in the URI path.
+//
+// Reliability notes (v0.3.2, fixes "works twice then stops"):
+//   - Definition results are plain vscode.Locations — VS Code itself opens and
+//     reveals the range, for fresh AND already-open documents. We do NOT hook
+//     onDidOpenTextDocument for reveals: that event only fires on the FIRST open
+//     of a URI, which is exactly why repeat navigation stopped scrolling.
+//   - Lazy decompilation is kicked from INSIDE provideTextDocumentContent (every
+//     time a placeholder is served), not from open events, and in-flight
+//     decompiles are deduplicated. The provider fires onDidChange so the open
+//     document refreshes when the tool finishes — however many times you click.
 const vscode = require("vscode");
 const path = require("path");
 const fs = require("fs");
@@ -23,12 +33,23 @@ const SCHEME = "gsc-stock";
 const state = {
     rootCache: undefined,          // { type: "repo", root } | { type: "none" }
     decompCache: new Map(),        // rel path -> decompiled text
-    pendingReveals: new Map(),     // uri string -> line to reveal
+    decompInFlight: new Map(),     // rel path -> Promise<string|null>
     onDecompReady: null,           // vscode.EventEmitter — refreshes open decomp docs
+    log: null,                     // vscode.OutputChannel
 };
 
 function cfg() {
     return vscode.workspace.getConfiguration("teknoGsc");
+}
+
+function stockLog(msg) {
+    if (!state.log && vscode.window.createOutputChannel) {
+        state.log = vscode.window.createOutputChannel("TeknoGSC Stock Source");
+    }
+    if (state.log) {
+        const t = new Date().toISOString().slice(11, 23);
+        state.log.appendLine(`[${t}] ${msg}`);
+    }
 }
 
 // --- root resolution -------------------------------------------------------------
@@ -49,17 +70,20 @@ function repoRoot() {
     const configured = cfg().get("stockScriptsPath");
     if (configured && fs.existsSync(path.join(configured, "maps"))) {
         state.rootCache = { type: "repo", root: configured };
+        stockLog(`stock root (setting): ${configured}`);
         return state.rootCache;
     }
     for (const c of probeRoots()) {
         try {
             if (fs.existsSync(path.join(c, "maps", "mp", "_utility.gsc"))) {
                 state.rootCache = { type: "repo", root: c };
+                stockLog(`stock root (probed): ${c}`);
                 return state.rootCache;
             }
         } catch (e) { /* ignore */ }
     }
     state.rootCache = { type: "none" };
+    stockLog("no stock root found (no iw5-scripts clone, no setting)");
     return state.rootCache;
 }
 
@@ -106,15 +130,18 @@ async function stockDefinition(includePath, funcName, allowDecomp) {
         try {
             const text = fs.readFileSync(repo.file, "utf8");
             const hit = findFunctionLine(text, funcName);
+            stockLog(`${includePath}::${funcName} -> repo ${repo.rel}${hit ? `:${hit.line + 1}` : " (function not found, opening file top)"}`);
             return makeStockLocation(repo, repo.rel, hit, funcName);
-        } catch (e) { /* fall through */ }
+        } catch (e) { stockLog(`repo read failed for ${repo.rel}: ${e.message}`); }
     }
     if (allowDecomp) {
         const text = await decompiledText(rel, includePath);
         if (text !== null) {
             const hit = findFunctionLine(text, funcName);
+            stockLog(`${includePath}::${funcName} -> decompiled stock${hit ? `:${hit.line + 1}` : ""}`);
             return makeStockLocation({ source: "decomp" }, rel + ".gsc", hit, funcName);
         }
+        stockLog(`decompile unavailable for ${rel}`);
     }
     return null;
 }
@@ -128,59 +155,20 @@ function makeStockLocation(source, rel, hit, funcName) {
     return { uri, range, hit, funcName, rel };
 }
 
-// --- decompilation fallback ----------------------------------------------------------
-
-function findGscbin(rel) {
-    const stock = diag.stockDir();
-    if (!stock) return null;
-    for (const ext of [".gscbin", ".cscbin"]) {
-        const p = path.join(stock, rel + ext);
-        if (fs.existsSync(p)) return p;
+// Open a stock location and scroll to the line — WORKS FOR ALREADY-OPEN DOCUMENTS
+// (unlike onDidOpenTextDocument, which only fires on the first open of a URI).
+async function openStockDoc(uri, line) {
+    if (uri.authority === "decomp") {
+        const rel = uri.path.replace(/^\//, "").replace(/\.(gsc|csc|gsh)$/i, "").toLowerCase();
+        await decompiledText(rel, rel);
     }
-    return null;
+    const selection = new vscode.Range(line || 0, 0, line || 0, 0);
+    const editor = await vscode.window.showTextDocument(uri, { preview: true, preserveFocus: false, selection });
+    editor.revealRange(selection, vscode.TextEditorRevealType.InCenter);
+    return editor;
 }
 
-let tmpCounter = 0;
-// Decompile <stock>/<rel>.gscbin with the bundled tool; returns source text or null.
-function decompiledText(rel, includePath) {
-    if (state.decompCache.has(rel)) return Promise.resolve(state.decompCache.get(rel));
-    const gscbin = findGscbin(rel);
-    const tool = diag.findGscTool();
-    if (!gscbin || !tool) return Promise.resolve(null);
-    return new Promise((resolve) => {
-        const tmp = path.join(os.tmpdir(), `gsc-stock-${process.pid}-${tmpCounter++}`);
-        try { fs.mkdirSync(tmp, { recursive: true }); } catch (e) { resolve(null); return; }
-        const binName = path.basename(gscbin);
-        try { fs.copyFileSync(gscbin, path.join(tmp, binName)); } catch (e) { resolve(null); return; }
-        const proc = spawn(tool, ["-m", "decomp", "-g", "iw5", "-s", "pc", binName], { cwd: tmp, windowsHide: true });
-        proc.on("close", () => {
-            let text = null;
-            try {
-                const outDir = path.join(tmp, "decompiled", "iw5");
-                const name = binName.replace(/\.c?scbin$/i, ".gsc");
-                const outFile = path.join(outDir, name);
-                if (fs.existsSync(outFile)) text = fs.readFileSync(outFile, "utf8");
-            } catch (e) { /* keep null */ }
-            try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
-            if (text !== null) {
-                state.decompCache.set(rel, text);
-                // an already-open virtual doc (clicked before the decompile finished)
-                // must refresh once the content arrives
-                if (state.onDecompReady) {
-                    const uri = vscode.Uri.from({ scheme: SCHEME, authority: "decomp", path: "/" + rel + ".gsc" });
-                    state.onDecompReady.fire(uri);
-                }
-            }
-            resolve(text);
-        });
-        proc.on("error", () => {
-            try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
-            resolve(null);
-        });
-    });
-}
-
-// --- viewer --------------------------------------------------------------------------
+// --- single source of truth for include targets --------------------------------------
 
 // The single source of truth for where an include path leads. Used by the
 // document-link provider AND the definition provider (cursor inside an #include).
@@ -199,6 +187,70 @@ function stockIncludeTarget(includePath) {
     return null;
 }
 
+// --- decompilation fallback ----------------------------------------------------------
+
+function findGscbin(rel) {
+    const stock = diag.stockDir();
+    if (!stock) return null;
+    for (const ext of [".gscbin", ".cscbin"]) {
+        const p = path.join(stock, rel + ext);
+        if (fs.existsSync(p)) return p;
+    }
+    return null;
+}
+
+let tmpCounter = 0;
+// Decompile <stock>/<rel>.gscbin with the bundled tool; returns source text or null.
+// Concurrent calls for the same rel share one run (in-flight dedup).
+function decompiledText(rel, includePath) {
+    if (state.decompCache.has(rel)) return Promise.resolve(state.decompCache.get(rel));
+    if (state.decompInFlight.has(rel)) return state.decompInFlight.get(rel);
+    const gscbin = findGscbin(rel);
+    const tool = diag.findGscTool();
+    if (!gscbin || !tool) return Promise.resolve(null);
+
+    const run = new Promise((resolve) => {
+        const tmp = path.join(os.tmpdir(), `gsc-stock-${process.pid}-${tmpCounter++}`);
+        try { fs.mkdirSync(tmp, { recursive: true }); } catch (e) { resolve(null); return; }
+        const binName = path.basename(gscbin);
+        try { fs.copyFileSync(gscbin, path.join(tmp, binName)); } catch (e) { resolve(null); return; }
+        stockLog(`decompiling ${rel} ...`);
+        const proc = spawn(tool, ["-m", "decomp", "-g", "iw5", "-s", "pc", binName], { cwd: tmp, windowsHide: true });
+        proc.on("close", () => {
+            let text = null;
+            try {
+                const outDir = path.join(tmp, "decompiled", "iw5");
+                const name = binName.replace(/\.c?scbin$/i, ".gsc");
+                const outFile = path.join(outDir, name);
+                if (fs.existsSync(outFile)) text = fs.readFileSync(outFile, "utf8");
+            } catch (e) { /* keep null */ }
+            try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+            if (text !== null) {
+                state.decompCache.set(rel, text);
+                // refresh any already-open placeholder doc (all of them, any click count)
+                if (state.onDecompReady) {
+                    const uri = vscode.Uri.from({ scheme: SCHEME, authority: "decomp", path: "/" + rel + ".gsc" });
+                    state.onDecompReady.fire(uri);
+                }
+                stockLog(`decompiled ${rel} ok (${text.length} bytes)`);
+            } else {
+                stockLog(`decompile FAILED for ${rel}`);
+            }
+            resolve(text);
+        });
+        proc.on("error", () => {
+            try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+            stockLog(`decompile process error for ${rel}`);
+            resolve(null);
+        });
+    });
+    state.decompInFlight.set(rel, run);
+    run.finally(() => state.decompInFlight.delete(rel));
+    return run;
+}
+
+// --- viewer --------------------------------------------------------------------------
+
 function registerStockViewer(context) {
     state.onDecompReady = new vscode.EventEmitter();
     const provider = {
@@ -206,9 +258,16 @@ function registerStockViewer(context) {
         provideTextDocumentContent(uri) {
             if (uri.authority === "decomp") {
                 const key = uri.path.replace(/^\//, "").replace(/\.(gsc|csc|gsh)$/i, "").toLowerCase();
-                if (state.decompCache.has(key)) return state.decompCache.get(key);
+                const cached = state.decompCache.get(key);
+                if (cached !== undefined) return cached;
+                // kick the decompile from HERE — this runs every time the placeholder
+                // is served, so it recovers no matter how the doc got opened
+                if (!findGscbin(key)) {
+                    return `// TeknoGSC: no stock gscbin for ${key} — set teknoGsc.gameDir or clone iw5-scripts`;
+                }
+                decompiledText(key, key);
                 return `// TeknoGSC: decompiling ${key} ...
-// (the view refreshes automatically when the bundled gsc-tool finishes)`;
+// (this view refreshes automatically when the bundled gsc-tool finishes)`;
             }
             const rel = uri.path.replace(/^\//, "");
             const root = repoRoot();
@@ -219,29 +278,6 @@ function registerStockViewer(context) {
         },
     };
     context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider(SCHEME, provider));
-
-    // pending reveals: once the virtual doc opens, scroll to the function line;
-    // decomp-authority docs opened BEFORE the decompile finished get their content
-    // lazily (provider onDidChange refreshes them) — kick the decompile off here
-    context.subscriptions.push(vscode.workspace.onDidOpenTextDocument(async (doc) => {
-        if (doc.uri.scheme !== SCHEME) return;
-        if (doc.uri.authority === "decomp") {
-            const rel = doc.uri.path.replace(/^\//, "").replace(/\.(gsc|csc|gsh)$/i, "").toLowerCase();
-            if (!state.decompCache.has(rel) && findGscbin(rel)) {
-                vscode.window.withProgress(
-                    { location: vscode.ProgressLocation.Notification, title: `TeknoGSC: decompiling ${rel}...` },
-                    () => decompiledText(rel, rel)
-                );
-            }
-        }
-        const pending = state.pendingReveals.get(doc.uri.toString());
-        state.pendingReveals.delete(doc.uri.toString());
-        if (pending === undefined) return;
-        try {
-            const editor = await vscode.window.showTextDocument(doc, { preview: true, preserveFocus: false });
-            editor.revealRange(new vscode.Range(pending, 0, pending, 0), vscode.TextEditorRevealType.InCenter);
-        } catch (e) { /* editor already closed */ }
-    }));
 
     context.subscriptions.push(vscode.commands.registerCommand("teknoGsc.openStock", async (includePath, funcName) => {
         if (!includePath) {
@@ -257,8 +293,7 @@ function registerStockViewer(context) {
         }
         const loc = await stockDefinition(includePath, funcName || "", true);
         if (!loc) { vscode.window.showWarningMessage(`TeknoGSC: no stock source for ${includePath} (need an iw5-scripts clone or the game's stock/).`); return; }
-        state.pendingReveals.set(loc.uri.toString(), loc.range.start.line);
-        await vscode.commands.executeCommand("vscode.open", loc.uri);
+        await openStockDoc(loc.uri, loc.range.start.line);
     }));
 
     context.subscriptions.push(vscode.commands.registerCommand("teknoGsc.browseStock", async () => {
@@ -300,20 +335,17 @@ function registerStockViewer(context) {
         const pick = await vscode.window.showQuickPick(items, { placeHolder: "Stock IW5 scripts (originals)" });
         if (!pick) return;
         if (pick.rel) {
-            const uri = vscode.Uri.from({ scheme: SCHEME, authority: "repo", path: "/" + pick.rel });
-            state.pendingReveals.set(uri.toString(), 0);
-            await vscode.commands.executeCommand("vscode.open", uri);
+            await openStockDoc(vscode.Uri.from({ scheme: SCHEME, authority: "repo", path: "/" + pick.rel }), 0);
         } else {
             const rel = pick.bin.replace(/\.c?scbin$/i, "");
-            vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `TeknoGSC: decompiling ${rel}...` }, async () => {
-                const text = await decompiledText(rel, rel);
-                if (text === null) { vscode.window.showErrorMessage(`TeknoGSC: decompile failed for ${rel}.`); return; }
-                const loc = makeStockLocation({ source: "decomp" }, rel + ".gsc", null, "");
-                state.pendingReveals.set(loc.uri.toString(), 0);
-                await vscode.commands.executeCommand("vscode.open", loc.uri);
-            });
+            const text = await vscode.window.withProgress(
+                { location: vscode.ProgressLocation.Notification, title: `TeknoGSC: decompiling ${rel}...` },
+                () => decompiledText(rel, rel)
+            );
+            if (text === null) { vscode.window.showErrorMessage(`TeknoGSC: decompile failed for ${rel}.`); return; }
+            await openStockDoc(vscode.Uri.from({ scheme: SCHEME, authority: "decomp", path: "/" + rel + ".gsc" }), 0);
         }
     }));
 }
 
-module.exports = { SCHEME, registerStockViewer, stockDefinition, resolveRepoSource, findFunctionLine, includeToRel, repoRoot, resetRootCache, decompiledText, stockIncludeTarget };
+module.exports = { SCHEME, registerStockViewer, stockDefinition, resolveRepoSource, findFunctionLine, includeToRel, repoRoot, resetRootCache, decompiledText, stockIncludeTarget, openStockDoc };
