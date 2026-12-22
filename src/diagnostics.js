@@ -133,17 +133,43 @@ function runCompiler(doc) {
 }
 
 // --- TeknoGSC lint rules (instant, regex-based) -----------------------------
-// Every rule here is a lesson from the TeknoGSC README ("Rules the engine enforces").
+// Every rule is an engine lesson from the TeknoGSC README or a fact verified against
+// the bundled gsc-tool build (see tools/generate-grammar.js header for the evidence):
+//   - #define WORKS on gsc-tool 1.6.2 (constant substitution verified in bytecode:
+//     #define FOO 5 compiles to OP_GetByte 5) — the old "#define is an error" rule was
+//     written against an older tool and is REMOVED.
+//   - init/main ARE IW5 token-table entries (0x0680 / 0x0672) and the loader compiles
+//     with token slots enabled (HotCompile passes noTokenSlots=0), so the slot trap is real.
+//   - /# #/ dev blocks need a dev build; the loader compiles build::prod, so they fail in game.
+//   - /$ $/ dev2 blocks and #region/#using/#insert/#namespace/#precache/#conditional are
+//     NOT IW5 at all (other-engine syntax that fails to compile here).
+//   - private/autoexec/callback function modifiers are Plutonium/other dialects, not IW5.
 const LINT = [
     {
-        re: /^\s*#(define|undef)\b.*$/gm,
+        re: /^\s*#\s*(region|endregion|using|insert|namespace|end_namespace|precache|conditional)\b.*$/gm,
         severity: vscode.DiagnosticSeverity.Error,
-        message: "#define does NOT work with gsc-tool iw5: it compiles into a lower-cased local variable and the call fails. Put constants on level.bots_* (set them in init), or use literals.",
+        message: "Not an IW5 directive — gsc-tool iw5 rejects it. Use //#region (a plain comment) for folding; constants belong on level.bots_* or in a #define.",
+    },
+    {
+        re: /^\s*(?:private|autoexec|callback)\s+[A-Za-z_]\w*\s*\(/gm,
+        severity: vscode.DiagnosticSeverity.Error,
+        message: "Function modifier is not IW5 GSC (it belongs to other CoD dialects) — this will not compile. Write plain: name( a, b ) { ... }.",
     },
     {
         re: /^\s*(?:private\s+|autoexec\s+|callback\s+)*(init|main)\s*\(/gm,
         severity: vscode.DiagnosticSeverity.Warning,
         message: "'init'/'main' are IW5 engine token names: gsc-tool emits a numeric slot and the engine resolves it to the STOCK function. Rename (thing_init) unless this file intentionally replaces a stock script (like gametypes/_tweakables).",
+    },
+    {
+        re: /^(?!.*\/\/)[^\n]*?\/\$[^\n]*$/gm,
+        severity: vscode.DiagnosticSeverity.Error,
+        message: "/$ ... $/ dev2 blocks do not exist in IW5 (other engines only) — the compiler rejects them.",
+    },
+    {
+        // /# ... #/ start markers, but NOT //# (commented-out) and not //#region folding markers
+        re: /^(?!.*\/\/)[^\n]*?\/#(?![^\n]*\*\/)[^\n]*$/gm,
+        severity: vscode.DiagnosticSeverity.Warning,
+        message: "/# ... #/ dev blocks need a dev-mode compile (-d). The TeknoGSC loader compiles build::prod, so this file will fail in game. Use /* ... */ instead.",
     },
     {
         re: /\b(\w*name)\s*\[\s*\d+\s*\]/g,

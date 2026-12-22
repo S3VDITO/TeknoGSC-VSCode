@@ -1,0 +1,12 @@
+# packaging: runtime needs src/, syntaxes/, snippets/, data/, bin/, icon, language-configuration
+.vscode/**
+.vscode-test/**
+node_modules/**
+tools/**
+_src/**
+**/*.vsix
+**/*.map
+.gitignore
+.eslintrc*
+tests/**
+_demos/**

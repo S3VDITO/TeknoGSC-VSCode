@@ -1,8 +1,8 @@
 {
   "name": "teknogsc-vscode",
   "displayName": "TeknoGSC - GSC for TeknoMW3",
-  "description": "GSC language support for TeknoMW3 / TeknoGSC: syntax, IntelliSense (IW5 builtins + workspace), real-compiler diagnostics and TeknoGSC-specific lint rules.",
-  "version": "0.1.1",
+  "description": "GSC language support for TeknoMW3 / TeknoGSC: rich syntax highlighting, IntelliSense (IW5 builtins + workspace), real-compiler diagnostics, engine-lesson lint rules, snippets and a safe formatter.",
+  "version": "0.2.0",
   "publisher": "S3VDITO",
   "license": "GPL-3.0",
   "repository": {
@@ -10,15 +10,31 @@
     "url": "https://github.com/S3VDITO/TeknoGSC-VSCode"
   },
   "engines": {
-    "vscode": "^1.70.0"
+    "vscode": "^1.74.0"
   },
   "categories": [
     "Programming Languages",
-    "Linters"
+    "Linters",
+    "Snippets",
+    "Formatters"
   ],
-  "activationEvents": [
-    "onLanguage:gsc"
+  "keywords": [
+    "gsc",
+    "call of duty",
+    "cod",
+    "iw5",
+    "modern warfare 3",
+    "mw3",
+    "teknomw3",
+    "teknogsc",
+    "modding",
+    "scripting"
   ],
+  "galleryBanner": {
+    "color": "#1e2430"
+  },
+  "icon": "icon.png",
+  "activationEvents": [],
   "main": "./src/extension.js",
   "contributes": {
     "languages": [
@@ -43,6 +59,17 @@
         "path": "./syntaxes/gsc.tmLanguage.json"
       }
     ],
+    "snippets": [
+      {
+        "language": "gsc",
+        "path": "./snippets/gsc.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[gsc]": {
+        "editor.semanticHighlighting.enabled": true
+      }
+    },
     "commands": [
       {
         "command": "teknoGsc.compileFile",
@@ -91,10 +118,23 @@
         "teknoGsc.lintEnabled": {
           "type": "boolean",
           "default": true,
-          "description": "TeknoGSC-specific instant lint rules (#define trap, stock entry point names, string indexing, bot switchtoweapon, unresolved includes)."
+          "description": "TeknoGSC-specific instant lint rules (invalid directives, dev blocks, stock entry point names, string indexing, bot switchtoweapon, unresolved includes)."
+        },
+        "teknoGsc.format.useTabs": {
+          "type": "boolean",
+          "default": true,
+          "description": "Indent with tabs when formatting (GSC convention). Off = spaces."
+        },
+        "teknoGsc.format.indentSize": {
+          "type": "number",
+          "default": 4,
+          "description": "Indent width in spaces when format.useTabs is off."
         }
       }
     }
   },
-  "scripts": {}
+  "scripts": {
+    "generate-grammar": "node tools/generate-grammar.js",
+    "package": "npx @vscode/vsce package"
+  }
 }

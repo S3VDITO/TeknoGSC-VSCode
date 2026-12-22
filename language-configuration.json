@@ -12,18 +12,45 @@
     { "open": "{", "close": "}" },
     { "open": "[", "close": "]" },
     { "open": "(", "close": ")" },
-    { "open": "\"", "close": "\"", "notIn": ["string"] }
+    { "open": "\"", "close": "\"", "notIn": ["string", "comment"] }
   ],
+  "autoCloseBefore": ";:.,=}])<> \t",
   "surroundingPairs": [
     ["{", "}"],
     ["[", "]"],
     ["(", ")"],
     ["\"", "\""]
   ],
+  "wordPattern": "[A-Za-z_][A-Za-z0-9_]*",
+  "indentationRules": {
+    "increaseIndentPattern": "^.*\\{[^}\"']*$|^.*\\([^)\"']*$|^(?!.*\\b(?:case|default)\\b).*\\b(?:case|default)\\b.*:\\s*(?://.*)?$",
+    "decreaseIndentPattern": "^\\s*\\}|^\\s*\\)|^\\s*(?:case|default)\\b"
+  },
+  "onEnterRules": [
+    {
+      // continue // comments on Enter
+      "beforeText": "\\s*//.*",
+      "afterText": "(?!\\s*\\*/).*",
+      "action": {
+        "indent": "none",
+        "appendText": "// "
+      }
+    },
+    {
+      // auto-indent after opening a block
+      "beforeText": "\\s*\\{\\s*$",
+      "action": { "indent": "indent" }
+    },
+    {
+      // closing a block on its own line: dedent
+      "previousLineText": "^\\s*(?:\\}|\\)|case\\b|default\\b).*",
+      "action": { "indent": "outdent" }
+    }
+  ],
   "folding": {
     "markers": {
-      "start": "^\\s*#region",
-      "end": "^\\s*#endregion"
+      "start": "^\\s*//\\s*#region\\b",
+      "end": "^\\s*//\\s*#endregion\\b"
     }
   }
 }

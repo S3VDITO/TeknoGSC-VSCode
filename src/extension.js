@@ -5,6 +5,9 @@ const fs = require("fs");
 const builtins = require("./builtins");
 const workspaceIndex = require("./workspaceIndex");
 const diag = require("./diagnostics");
+const providers = require("./providers");
+const semanticTokens = require("./semanticTokens");
+const formatter = require("./formatter");
 
 function activate(context) {
     // --- workspace symbol index ------------------------------------------------
@@ -96,13 +99,6 @@ function activate(context) {
             const range = doc.getWordRangeAtPosition(position);
             if (!range) return null;
             const word = doc.getText(range);
-            for (const f of workspaceIndex.visibleFunctions(doc)) {
-                if (f.name === word) {
-                    for (const file of workspaceIndex.state.files) {
-                        // find the owning file by scanning the index (functions store no file key)
-                    }
-                }
-            }
             // simple scan: find the first indexed file defining this name
             for (const [fileKey, funcs] of workspaceIndex.state.functionsByFile) {
                 const fn = funcs.find((f) => f.name === word);
@@ -113,6 +109,16 @@ function activate(context) {
             return null;
         },
     }));
+
+    // --- rich language features (outline, #, param hints, rename, refs, fold, links, semantics)
+    providers.registerDocumentSymbols(context);
+    providers.registerWorkspaceSymbols(context);
+    providers.registerSignatureHelp(context);
+    providers.registerRename(context);      // rename + references + document highlight
+    providers.registerFolding(context);
+    providers.registerDocumentLinks(context);
+    semanticTokens.registerSemanticTokens(context);
+    formatter.registerFormatter(context);
 
     // --- commands -----------------------------------------------------------------
     context.subscriptions.push(vscode.commands.registerCommand("teknoGsc.compileFile", async () => {

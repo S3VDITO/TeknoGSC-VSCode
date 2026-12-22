@@ -1,86 +1,543 @@
 {
-  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "GSC (IW5 / TeknoGSC)",
   "scopeName": "source.gsc",
   "patterns": [
-    { "include": "#comments" },
-    { "include": "#devblocks" },
-    { "include": "#directives" },
-    { "include": "#strings" },
-    { "include": "#numbers" },
-    { "include": "#animtree" },
-    { "include": "#keywords" },
-    { "include": "#entities" },
-    { "include": "#function-calls" },
-    { "include": "#function-defs" },
-    { "include": "#scriptcalls" },
-    { "include": "#operators" }
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#devblocks"
+    },
+    {
+      "include": "#directives"
+    },
+    {
+      "include": "#animtree"
+    },
+    {
+      "include": "#invalid"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#vector-literals"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#builtin-functions"
+    },
+    {
+      "include": "#builtin-methods"
+    },
+    {
+      "include": "#function-defs"
+    },
+    {
+      "include": "#script-calls"
+    },
+    {
+      "include": "#func-pointers"
+    },
+    {
+      "include": "#function-calls"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#punctuation"
+    }
   ],
   "repository": {
     "comments": {
       "patterns": [
-        { "name": "comment.block.gsc", "begin": "/\\*", "end": "\\*/" },
-        { "name": "comment.line.double-slash.gsc", "match": "//.*$" }
+        {
+          "name": "comment.block.gsc",
+          "begin": "/\\*",
+          "end": "\\*/",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.begin.gsc"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.end.gsc"
+            }
+          }
+        },
+        {
+          "name": "comment.line.double-slash.gsc",
+          "match": "//.*$",
+          "captures": {
+            "0": {
+              "name": "punctuation.definition.comment.gsc"
+            }
+          }
+        },
+        {
+          "name": "comment.line.region.gsc",
+          "match": "^\\s*(//#region\\b.*$|//#endregion\\s*$)",
+          "captures": {
+            "1": {
+              "name": "meta.region.gsc"
+            }
+          }
+        }
       ]
     },
     "devblocks": {
       "patterns": [
-        { "name": "comment.block.developer.gsc", "begin": "/#", "end": "#/" },
-        { "name": "comment.block.developer.gsc", "begin": "/\\$", "end": "\\$/" }
+        {
+          "name": "comment.block.development.gsc",
+          "begin": "/#",
+          "end": "#/",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.begin.development.gsc"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.end.development.gsc"
+            }
+          }
+        }
       ]
     },
     "directives": {
       "patterns": [
-        { "name": "meta.preprocessor.include.gsc", "match": "^\\s*#include\\s+[\\w\\\\:]+", "captures": { "0": { "patterns": [{ "name": "string.unquoted.include-path.gsc", "match": "[\\w\\\\:]+$" }] } } },
-        { "name": "meta.preprocessor.gsc", "match": "^\\s*#(define|undef|using_animtree|using|insert|namespace|end_namespace|conditional)\\b.*$" }
+        {
+          "name": "meta.preprocessor.include.gsc",
+          "match": "^\\s*(#)\\s*(include|using_animtree)\\b([^\\r\\n]*)$",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.directive.gsc"
+            },
+            "2": {
+              "name": "keyword.control.directive.include.gsc"
+            },
+            "3": {
+              "name": "meta.preprocessor.arguments.gsc",
+              "patterns": [
+                {
+                  "include": "#animtree"
+                },
+                {
+                  "include": "#strings"
+                },
+                {
+                  "match": "[A-Za-z_][A-Za-z0-9_\\\\:.;]*",
+                  "name": "string.unquoted.include-path.gsc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "meta.preprocessor.line.gsc",
+          "match": "^\\s*(#)\\s*([A-Za-z_]+)\\b(.*)$",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.directive.gsc"
+            },
+            "2": {
+              "name": "keyword.control.directive.gsc",
+              "patterns": [
+                {
+                  "match": "^(?:ifdef|ifndef|if|elif|elifdef|elifndef|else|endif|define|undef|pragma|warning|error|line|include|inline|using_animtree)$",
+                  "name": "keyword.control.directive.gsc"
+                },
+                {
+                  "match": "^.+$",
+                  "name": "invalid.illegal.directive.gsc"
+                }
+              ]
+            },
+            "3": {
+              "name": "meta.preprocessor.arguments.gsc",
+              "patterns": [
+                {
+                  "include": "#strings"
+                },
+                {
+                  "match": "\\b(?:__FILE__|__LINE__|__DATE__|__TIME__)\\b",
+                  "name": "constant.language.preprocessor.gsc"
+                },
+                {
+                  "match": "\\b[A-Za-z_]\\w*\\b",
+                  "name": "entity.name.other.preprocessor.macro.gsc"
+                },
+                {
+                  "match": "\\\\",
+                  "name": "punctuation.separator.continuation.gsc"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "animtree": {
+      "patterns": [
+        {
+          "name": "constant.other.animtree.gsc",
+          "match": "#animtree\\b"
+        }
       ]
     },
     "strings": {
       "patterns": [
-        { "name": "string.quoted.double.gsc", "begin": "\"", "end": "\"", "patterns": [{ "name": "constant.character.escape.gsc", "match": "\\\\." }] }
+        {
+          "name": "string.quoted.double.localized.gsc",
+          "begin": "(&?)(\")",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.modifier.localized.gsc"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.gsc"
+            }
+          },
+          "end": "\"",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.gsc"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#string-escapes"
+            }
+          ]
+        }
+      ]
+    },
+    "string-escapes": {
+      "patterns": [
+        {
+          "name": "constant.character.escape.gsc",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "invalid": {
+      "patterns": [
+        {
+          "name": "invalid.illegal.unterminated-string.gsc",
+          "match": "\"[^\"\\r\\n]*$"
+        }
       ]
     },
     "numbers": {
-      "patterns": [{ "name": "constant.numeric.gsc", "match": "\\b(0x[0-9a-fA-F]+|\\d+\\.?\\d*)\\b" }]
+      "patterns": [
+        {
+          "name": "constant.numeric.hexadecimal.gsc",
+          "match": "\\b0[xX][0-9a-fA-F]+\\b"
+        },
+        {
+          "name": "constant.numeric.float.gsc",
+          "match": "\\b\\d+\\.\\d*\\b"
+        },
+        {
+          "name": "constant.numeric.integer.gsc",
+          "match": "\\b\\d+\\b"
+        }
+      ]
     },
-    "animtree": {
-      "patterns": [{ "name": "constant.other.animtree.gsc", "match": "#animtree" }]
+    "vector-literals": {
+      "patterns": [
+        {
+          "name": "constant.numeric.vector.gsc",
+          "match": "\\(\\s*(?:[-+]?\\d+\\.?\\d*|0[xX][0-9a-fA-F]+)\\s*,\\s*(?:[-+]?\\d+\\.?\\d*|0[xX][0-9a-fA-F]+)\\s*,\\s*(?:[-+]?\\d+\\.?\\d*|0[xX][0-9a-fA-F]+)\\s*\\)"
+        }
+      ]
     },
     "keywords": {
       "patterns": [
         {
-          "name": "keyword.control.gsc",
-          "match": "\\b(if|else|for|foreach|while|do|switch|case|default|return|break|continue|wait|waittill|waittillframeend|waitframe|notify|endon|thread|spawn|isdefined|istrue|assert|assertmsg|abort|breakpoint|profiles)\\b"
+          "name": "keyword.control.flow.gsc",
+          "match": "\\b(?:if|else|do|while|for|foreach|in|switch|case|default|break|continue|return)\\b"
         },
-        { "name": "constant.language.gsc", "match": "\\b(true|false|undefined)\\b" },
-        { "name": "variable.language.gsc", "match": "\\b(level|self|game|world|anim|customanim|level_notify|developer_script)\\b" }
+        {
+          "name": "keyword.control.event.gsc",
+          "match": "\\b(?:wait|waittill|waittillmatch|waittillframeend|waitframe|notify|endon)\\b"
+        },
+        {
+          "name": "keyword.control.thread.gsc",
+          "match": "\\b(?:thread|childthread|thisthread|call)\\b"
+        },
+        {
+          "name": "keyword.control.assert.gsc",
+          "match": "\\b(?:assert|assertex|assertmsg|breakpoint|prof_begin|prof_end)\\b"
+        },
+        {
+          "name": "keyword.operator.word.gsc",
+          "match": "\\b(?:isdefined|istrue|size)\\b"
+        },
+        {
+          "name": "constant.language.gsc",
+          "match": "\\b(?:true|false|undefined)\\b"
+        },
+        {
+          "name": "constant.language.preprocessor.gsc",
+          "match": "\\b(?:__FILE__|__LINE__|__DATE__|__TIME__)\\b"
+        },
+        {
+          "name": "variable.language.gsc",
+          "match": "\\b(?:level|self|game|anim|world)\\b"
+        }
       ]
     },
-    "entities": {
-      "patterns": [{ "name": "variable.other.entity.gsc", "match": "\\b(entity|entities|player|players|vehicle|struct|array|objective)\\b" }]
+    "builtin-functions": {
+      "patterns": [
+        {
+          "comment": "IW5 builtin functions, generated from gsc-tool's iw5_pc_func.cpp table",
+          "name": "support.function.builtin.gsc",
+          "match": "\\b(?:abs|acos|addtestclient|allclientsprint|ambientplay|ambientstop|angleclamp|angleclamp180|anglestoforward|anglestoright|anglestoup|animhasnotetrack|announcement|asin|assert|assertex|assertmsg|atan|averagenormal|averagepoint|badplace_arc|badplace_brush|badplace_cylinder|badplace_delete|blockteamradar|bulletspread|bullettrace|bullettracepassed|bullettracer|calcrockingangles|canspawn|canspawnturret|ceil|changelevel|cinematic|cinematicingame|cinematicingameloop|cinematicingameloopresident|cinematicingamesync|clamp|clearallcorpses|clearlocalizedstrings|clearmatchdata|clientannouncement|clientprint|closefile|closer|combineangles|commitsave|commitwouldbevalid|cos|createprintchannel|createthreatbiasgroup|deleteglass|destroyglass|disableforcedsunshadows|disableouterspacemodellighting|distance|distance2d|distancesquared|drawcompassfriendlies|earthquake|enableforcednosunshadows|enableforcedsunshadows|enableouterspacemodellighting|endlobby|endparty|exitlevel|exp|fgetarg|float|floor|forcesharedammo|fprintfields|fprintln|freadln|getaiarray|getaicount|getaispeciesarray|getallnodes|getallvehiclenodes|getallvehicletracksegments|getangledelta|getanimlength|getarraykeys|getassignedteam|getbrushmodelcenter|getbuildnumber|getbuildversion|getclientmatchdata|getclosestnodeinsight|getcommandfromkey|getcorpsearray|getcountertotal|getculldist|getcycleoriginoffset|getdebugdvar|getdebugdvarfloat|getdebugdvarint|getdvar|getdvarfloat|getdvarint|getdvarvector|getent|getentarray|getentbynum|getentchannelname|getentchannelscount|getfirstarraykey|getfreeaicount|getfxvisibility|getglass|getglassarray|getglassorigin|getgroundposition|getkeybinding|getlevelticks|getmapcustom|getmapsunangles|getmapsundirection|getmapsunlight|getmatchdata|getmatchrulesdata|getmissileowner|getmovedelta|getnextarraykey|getnode|getnodearray|getnodesinradius|getnodesinradiussorted|getnorthyaw|getnotetracktimes|getnumparts|getnumvehicles|getpartname|getreflectionlocs|getreflectionreferencelocs|getspawnerarray|getspawnerteamarray|getstartangles|getstartorigin|getstarttime|getsticksconfig|getsubstr|getsystemtime|getteamplayersalive|getteamradar|getteamradarstrength|getteamscore|getthreatbias|gettime|gettimescale|gettimesincelastpaused|getuavstrengthlevelneutral|getuavstrengthlevelshowenemydirectional|getuavstrengthlevelshowenemyfastsweep|getuavstrengthmax|getuavstrengthmin|getvehiclenode|getvehiclenodearray|getvehicletracksegment|getvehicletracksegmentarray|getweaponarray|getweaponclipmodel|getweaponflashtagname|getweaponhidetags|getweaponmodel|glassradiusdamage|incrementcounter|int|iprintln|iprintlnbold|isai|isalive|isarray|iscinematicplaying|isdefined|isendstr|isenemyteam|isexplosivedamagemod|isglassdestroyed|isgodmode|isnodeoccupied|isplayer|isplayernumber|issaverecentlyloaded|issavesuccessful|issentient|isspawner|issplitscreen|isstring|issubstr|isteamradarblocked|isturretactive|isusingmatchrulesdata|isvalidgametype|isweaponcliponly|isweapondetonationtimed|kick|length|lengthsquared|lerpsunangles|lerpsundirection|levelsoundfade|line|loadfx|log|logprint|logstring|magicbullet|magicgrenade|magicgrenademanual|makedvarserverinfo|map_restart|mapexists|matchend|max|min|missile_createattractorent|missile_createattractororigin|missile_createrepulsorent|missile_createrepulsororigin|missile_deleteattractor|missionfailed|missionsuccess|musicplay|musicstop|newclienthudelem|newhudelem|newteamhudelem|notifyoncommand|obituary|objective_add|objective_additionalcurrent|objective_additionalentity|objective_additionalposition|objective_current|objective_current_nomessage|objective_delete|objective_icon|objective_onentity|objective_player|objective_playerenemyteam|objective_playerteam|objective_position|objective_ring|objective_setpointertextoverride|objective_state|objective_state_nomessage|objective_string|objective_string_nomessage|objective_team|openfile|pausecinematicingame|perlinnoise2d|physicsexplosioncylinder|physicsexplosionsphere|physicsjitter|physicsjolt|physicstrace|playerphysicstrace|playfx|playfxontag|playfxontagforclients|playloopedfx|playrumblelooponposition|playrumbleonposition|playsoundatpos|pointonsegmentnearesttopoint|positionwouldtelefrag|precachedigitaldistortcodeassets|precachefxontag|precachefxteamthermal|precacheheadicon|precacheitem|precacheleaderboards|precachelocationselector|precachemenu|precacheminimapicon|precacheminimapsentrycodeassets|precachemodel|precachempanim|precachenightvisioncodeassets|precacherumble|precacheshader|precacheshellshock|precachesound|precachestatusicon|precachestring|precachetag|precacheturret|precachevehicle|print|print3d|println|radiusdamage|randomfloat|randomfloatrange|randomint|randomintrange|reconevent|reconspatialevent|refreshhudammocounter|refreshhudcompass|remapstage|resetsundirection|resetsunlight|resettimeout|savegame|savegamenocommit|sendclientmatchdata|sendmatchdata|setac130ambience|setarchive|setblur|setclientmatchdata|setclientmatchdatadef|setclientnamemode|setculldist|setdebugangles|setdebugorigin|setdevdvar|setdevdvarifuninitialized|setdvar|setdvarifuninitialized|setdynamicdvar|setexpfog|setgameendtime|sethalfresparticles|sethudlighting|setignoremegroup|setlasermaterial|setmapcenter|setmatchclientip|setmatchdata|setmatchdatadef|setmatchdataid|setminimap|setnodepriority|setnorthyaw|setocclusionpreset|setphysicsgravitydir|setplayerignoreradiusdamage|setplayerteamrank|setprintchannel|setsaveddvar|setslowmotion|setslowmotionview|setsundirection|setsunflareposition|setsunlight|setteamradar|setteamradarstrength|setteamscore|setthermalbodymaterial|setthreatbias|setthreatbiasagainstall|settimescale|setturretnode|setwinningplayer|setwinningteam|sighttracepassed|sin|sortbydistance|soundexists|soundfade|soundresettimescale|soundsettimescalefactor|spawn|spawnfx|spawnhelicopter|spawnloopingsound|spawnloopsound|spawnplane|spawnsighttrace|spawnstruct|spawnturret|spawnvehicle|sqrt|squared|stopallrumbles|stopcinematicingame|stopfxontag|stricmp|strtok|tablelookup|tablelookupbyrow|tablelookupistring|tablelookupistringbyrow|tablelookuprownum|tan|target_alloc|target_clearreticlelockon|target_drawcornersonly|target_drawsingle|target_drawsquare|target_flush|target_getarray|target_hidefromplayer|target_isincircle|target_isinrect|target_istarget|target_remove|target_set|target_setattackmode|target_setcolor|target_setdelay|target_setjavelinonly|target_setmaxsize|target_setminsize|target_setoffscreenshader|target_setscaledrendermode|target_setshader|target_showtoplayer|target_startreticlelockon|threatbiasgroupexists|tolower|transformmove|triggerfx|unblockteamradar|unsetturretnode|updateclientnames|updategamerprofile|updategamerprofileall|updateskill|vectordot|vectorfromlinetopoint|vectorlerp|vectornormalize|vectortoangles|vectortoyaw|vehicle_getarray|vehicle_getspawnerarray|visionsetmissilecam|visionsetnaked|visionsetnight|visionsetpain|visionsetthermal|weaponaltweaponname|weaponburstcount|weaponclass|weaponclipsize|weaponfightdist|weaponfiretime|weaponhasthermalscope|weaponinheritsperks|weaponinventorytype|weaponisauto|weaponisboltaction|weaponissemiauto|weaponmaxammo|weaponmaxdist|weaponstartammo|weapontype|worldentnumber)\\b"
+        }
+      ]
+    },
+    "builtin-methods": {
+      "patterns": [
+        {
+          "comment": "IW5 builtin methods, generated from gsc-tool's iw5_pc_meth.cpp table",
+          "name": "support.function.method.gsc",
+          "match": "\\b(?:addaieventlistener|addpitch|addroll|addyaw|adsbuttonpressed|allowads|allowcrouch|allowedstances|allowfire|allowjump|allowlean|allowmelee|allowprone|allowspectateteam|allowsprint|allowstand|animcustom|animmode|animrelative|animscripted|animscriptedthirdperson|anyammoforweaponmodes|atdangerousnode|attach|attachpath|attachshieldmodel|attackbuttonpressed|autospotoverlayoff|autospotoverlayon|beginlocationselection|buttonpressed|cameralinkto|cameraunlink|canattackenemynode|canmantle|canplayerplacesentry|canplayerplacetank|cansee|canshoot|canshootenemy|canuseturret|castshadows|changefontscaleovertime|checkcoverexitposwithpath|checkgrenadelaunch|checkgrenadelaunchpos|checkgrenadethrow|checkgrenadethrowpos|checkprone|clearalltextafterhudelem|clearanim|clearenemy|clearentitytarget|clearfixednodesafevolume|cleargoalvolume|cleargoalyaw|clearlookatent|clearnightvisionfog|clearperks|clearpitchorient|clearpotentialthreat|cleartargetent|cleartargetentity|cleartargetyaw|clearthermalfog|clearturrettarget|clientclaimtrigger|clientreleasetrigger|clonebrushmodeltoscriptmodel|cloneplayer|closeingamemenu|closemenu|closepopupmenu|comparenodedirtopathdir|connectpaths|controlslinkto|controlsunlink|damageconetrace|deactivatechannelvolumes|deactivateeq|deactivateocclusion|deactivatereverb|delete|destroy|detach|detachall|detachshieldmodel|detonate|digitaldistortsetparams|disableaimassist|disablebreaching|disablegrenadetouchdamage|disableinvulnerability|disableoffhandweapons|disableplayeruse|disableslowaim|disableturretdismount|disableusability|disableweaponpickup|disableweapons|disableweaponswitch|disconnectpaths|dismountvehicle|dodamage|doesnodeallowstance|dontcastshadows|dontinterpolate|dospawn|drivevehicleandcontrolturret|drivevehicleandcontrolturretoff|dropitem|dropscavengerbag|dropweapon|enableaimassist|enablebreaching|enabledeathshield|enablegrenadetouchdamage|enablehealthshield|enableinvulnerability|enablelinkto|enablemousesteer|enableoffhandweapons|enableplayeruse|enableslowaim|enableturretdismount|enableusability|enableweaponpickup|enableweapons|enableweaponswitch|endlocationselection|enterprone|eqoff|eqon|exitprone|fadeoutshellshock|fadeovertime|findbestcovernode|findcovernode|findnearbycovernode|findreacquiredirectpath|findreacquireproximatepath|findshufflecovernode|finishplayerdamage|fireweapon|flagenemyunattackable|forcemantle|forceteleport|forceusehintoff|forceusehinton|forceviewmodelanimation|fragbuttonpressed|freeentitysentient|freehelicopter|freevehicle|freezecontrols|getaimangle|getammocount|getanglestolikelyenemypath|getanimassettype|getanimtime|getanimweight|getattachignorecollision|getattachmodelname|getattachpos|getattachsize|getattachtagname|getbarrelspinrate|getcentroid|getclosestenemysqdist|getcorpseanim|getcovernode|getcurrentoffhand|getcurrentprimaryweapon|getcurrentweapon|getcurrentweaponclipammo|getdebugeye|getdoorpathnode|getdroptofloorposition|getenemyinfo|getenemysqdist|getentitynumber|getentityvelocity|getentnum|geteye|getfixednodesafevolume|getfractionmaxammo|getfractionstartammo|getgoalspeedmph|getgoalvolume|getgroundenttype|getguid|getgunangles|gethighestnodestance|getlightcolor|getlightexponent|getlightfovinner|getlightfovouter|getlightintensity|getlightradius|getlocalplayerprofiledata|getmode|getmotionangle|getmotiontrackervisible|getmuzzleangle|getmuzzlepos|getmuzzlesideoffsetpos|getnegotiationendnode|getnegotiationstartnode|getnormalhealth|getnormalizedcameramovement|getnormalizedmovement|getoffhandprimaryclass|getoffhandsecondaryclass|getorigin|getplayerangles|getplayerdata|getplayerintelisfound|getplayerknifemodel|getplayersetting|getplayerviewheight|getplayerweaponmodel|getpointinbounds|getrestedtime|getshootatpos|getspectatingplayer|getstance|gettagangles|gettagorigin|getthirdpersoncrosshairoffset|getthreatbiasgroup|getturret|getturretowner|getturrettarget|getvalidcoverpeekouts|getvehicleowner|getvelocity|getviewkickscale|getviewmodel|getweaponammoclip|getweaponammostock|getweaponhudiconoverride|getweaponslist|getweaponslistall|getweaponslistexclusives|getweaponslistitems|getweaponslistoffhands|getweaponslistprimaries|getwheelsurface|getxuid|giveachievement|givemaxammo|givestartammo|giveweapon|haseq|hasperk|hasweapon|hide|hideallparts|hidehud|hideonclient|hidepart|hidepart_allinstances|hideviewmodel|initriotshieldhealth|invisiblenotsolid|iprintln|iprintlnbold|isbadguy|iscovervalidagainstenemy|isdualwielding|iseqenabled|isfiring|isfiringturret|isfiringvehicleturret|isgrenadepossafe|ishost|isindoor|isingoal|isinscriptedstate|isitemunlocked|isknownenemyinradius|isknownenemyinvolume|islinked|islookingat|ismantling|ismeleeing|ismovesuppressed|isocclusionenabled|isonground|isonladder|ispathdirect|isragdoll|isreloading|issplitscreenplayer|issplitscreenplayerprimary|isstanceallowed|issuppressed|issuppressionwaiting|isswitchingweapon|istalking|isthrowinggrenade|istouching|isturretready|isusingonlinedataoffline|isusingturret|iswaitingonsound|itemweaponsetammo|joltbody|kc_regweaponforfxremoval|kill|laseraltoff|laseralton|laseraltviewoff|laseraltviewon|laserforceoff|laserforceon|laserhidefromclient|laseroff|laseron|lastknownpos|lastknowntime|laststandrevive|launch|lerpfov|lerpviewangleclamp|linkto|linktoblendtotag|localtoworldcoords|logstring|magicgrenade|magicgrenademanual|makeentitysentient|makefakeai|makehard|makeportableradar|makescrambler|makesoft|maketrophysystem|maketurretinoperable|maketurretoperable|maketurretsolid|makeunusable|makeusable|makevehiclesolid|makevehiclesolidcapsule|makevehiclesolidsphere|maymovefrompointtopoint|maymovetopoint|melee|meleebuttonpressed|missile_cleartarget|missile_setflightmodedirect|missile_setflightmodetop|missile_settargetent|missile_settargetpos|mountvehicle|movegravity|moveovertime|moveshieldmodel|moveslide|moveto|movex|movey|movez|nearclaimnode|nearclaimnodeandangle|nearnode|newpip|nightvisiongogglesforceoff|nightvisiongogglesforceon|nightvisionviewoff|nightvisionviewon|noclip|notifyonplayercommand|notsolid|openmenu|openpopupmenu|openpopupmenunomouse|orientmode|painvisionoff|painvisionon|physicslaunchclient|physicslaunchserver|physicslaunchserveritem|pickupgrenade|pingplayer|placespawnpoint|player_recoilscaleoff|player_recoilscaleon|playerads|playerclearstreamorigin|playerforcedeathanim|playerhide|playerlinkedoffsetdisable|playerlinkedoffsetenable|playerlinkedsetusebaseangleforviewclamp|playerlinkedsetviewznear|playerlinkedturretanglesdisable|playerlinkedturretanglesenable|playerlinkto|playerlinktoabsolute|playerlinktoblend|playerlinktodelta|playerlinkweaponviewtodelta|playersetexpfog|playersetgroundreferenceent|playersetstreamorigin|playfx|playlocalsound|playloopsound|playrumblelooponentity|playrumbleonentity|playsound|playsoundasmaster|playsoundatviewheight|playsoundtoplayer|playsoundtoteam|predictstreampos|prefetchsound|pushplayer|radarjamoff|radarjamon|radiusdamage|reacquiremove|reacquirestep|releaseclaimedtrigger|remotecamerasoundscapeoff|remotecamerasoundscapeon|remotecontrolturret|remotecontrolturretoff|remotecontrolvehicle|remotecontrolvehicleoff|removeaieventlistener|reset|resetspreadoverride|restoredefaultdroppitch|resumespeed|returnplayercontrol|rotatepitch|rotateroll|rotateto|rotatevelocity|rotateyaw|safeteleport|savematchrulestohistory|sayall|sayteam|scaleovertime|scalepitch|scalevolume|scriptmodelclearanim|scriptmodelplayanim|secondaryoffhandbuttonpressed|seerecently|sendleaderboards|setacceleration|setactionslot|setaimspreadmovementscale|setairresistance|setaispread|setanim|setanimknob|setanimknoball|setanimknoballlimited|setanimknoballlimitedrestart|setanimknoballrestart|setanimknoblimited|setanimknoblimitedrestart|setanimknobrestart|setanimlimited|setanimlimitedrestart|setanimrestart|setanimtime|setautopickup|setautorotationdelay|setblurforplayer|setbottomarc|setcandamage|setcanradiusdamage|setcarddisplayslot|setcardicon|setcardnameplate|setcardtitle|setchannelvolume|setchannelvolumes|setclientdvar|setclientdvars|setclock|setclockup|setcontents|setconvergenceheightpercent|setconvergencetime|setcorpseremovetimer|setcursorhint|setdamagestage|setdeceleration|setdefaultaimlimits|setdefaultdroppitch|setdepthoffield|setdistributed2dsound|setempjammed|setengagementmaxdist|setengagementmindist|setentertime|setentitytarget|seteq|seteqbands|seteqlerp|setfixednodesafevolume|setflaggedanim|setflaggedanimknob|setflaggedanimknoball|setflaggedanimknoballrestart|setflaggedanimknoblimited|setflaggedanimknoblimitedrestart|setflaggedanimknobrestart|setflaggedanimlimited|setflaggedanimlimitedrestart|setflaggedanimrestart|setflashbanged|setfriendlychain|setgametypestring|setgoalentity|setgoalnode|setgoalpos|setgoalvolume|setgoalvolumeauto|setgoalyaw|sethintstring|sethoverparams|sethuddynlight|setjitterparams|setleftarc|setlightcolor|setlightexponent|setlightfovrange|setlightintensity|setlightradius|setlocalplayerprofiledata|setlookat|setlookatanimnodes|setlookatent|setlookatentity|setlookattext|setlookatyawlimits|setmapnamestring|setmaxpitchroll|setmode|setmodel|setmotionblurmovescale|setmotionblurturnscale|setmotionblurzoomscale|setmotiontrackervisible|setmovespeedscale|setneargoalnotifydist|setnightvisionfog|setnormalhealth|setocclusion|setoffhandprimaryclass|setoffhandsecondaryclass|setorigin|setperk|setpitch|setplayerangles|setplayerdata|setplayerintelfound|setplayernamestring|setplayerspread|setpotentialthreat|setproneanimnodes|setpulsefx|setrank|setreverb|setrightarc|setruntopos|setscriptmoverkillcam|setsentrycarrier|setsentryowner|setshader|setsoundblend|setspawnerteam|setspawnweapon|setspeakermapmonoto51|setspeakermapmonotostereo|setspectatedefaults|setspreadoverride|setstablemissile|setstance|setsuppressiontime|setswitchnode|settalktospecies|settargetent|settargetentity|settargetyaw|setteamfortrigger|settenthstimer|settenthstimerstatic|settenthstimerup|settext|setthermalfog|setthreatbiasgroup|settimer|settimerstatic|settimerup|settoparc|setturningability|setturretaccuracy|setturretanim|setturretcanaidetach|setturretdismountorg|setturretfov|setturretignoregoals|setturretminimapvisible|setturretmodechangewait|setturrettargetent|setturrettargetvec|setturretteam|setvalue|setvehgoalpos|setvehiclelookattext|setvehicleteam|setvehweapon|setvelocity|setviewangleresistance|setviewkickscale|setviewmodel|setviewmodeldepthoffield|setvolmod|setvolume|setwaitnode|setwaitspeed|setwatersheeting|setwaypoint|setwaypointedgestyle_rotatingicon|setwaypointedgestyle_secondaryarrow|setwaypointiconoffscreenonly|setweaponammoclip|setweaponammostock|setweaponhudiconoverride|setwhizbyoffset|setwhizbyprobabilities|setwhizbyradii|setwhizbyspreads|setyawspeed|setyawspeedbyname|shellshock|shoot|shootblank|shootturret|shouldfacemotion|show|showallparts|showhud|showhudsplash|showonclient|showpart|showscoreboard|showtoplayer|showviewmodel|sightconetrace|snaptotargetentity|solid|spawn|spawndrone|stalingradspawn|startac130|startbarrelspin|startcoverarrival|startcoverbehavior|startfiring|startignoringspotlight|startpath|startragdoll|startragdollfromimpact|startscriptedanim|starttraversearrival|startusingheroonlylighting|startusinglessfrequentlighting|stopac130|stopanimscripted|stopbarrelspin|stopfiring|stopignoringspotlight|stoplocalsound|stoplookat|stoploopsound|stopmoveslide|stoprumble|stopshellshock|stopsoundchannel|stopsounds|stopuseanimtree|stopuseturret|stopusingheroonlylighting|stopusinglessfrequentlighting|stunplayer|suicide|switchtooffhand|switchtoweapon|switchtoweaponimmediate|takeallweapons|takeweapon|teleport|thermaldrawdisable|thermaldrawenable|thermalvisionfofoverlayoff|thermalvisionfofoverlayon|thermalvisionoff|thermalvisionon|throwgrenade|trackerupdate|transfermarkstonewscriptmodel|traversemode|trimpathtoattack|turretfiredisable|turretfireenable|ufo|unlink|unsetperk|updatedmscores|updateplayermodelwithweapons|updateplayersightaccuracy|updateprone|updatescores|uploadleaderboards|uploadscore|uploadtime|useanimtree|usebuttonpressed|useby|usecovernode|usehintsinvehicle|usetriggerrequirelookat|useturret|vehicle_canturrettargetpoint|vehicle_dospawn|vehicle_finishdamage|vehicle_getbodyvelocity|vehicle_getspeed|vehicle_getsteering|vehicle_getthrottle|vehicle_getvelocity|vehicle_helisetai|vehicle_isphysveh|vehicle_rotateyaw|vehicle_setspeed|vehicle_setspeedimmediate|vehicle_teleport|vehicle_turnengineoff|vehicle_turnengineon|vehicleattackbuttonpressed|vehicledriveto|vehicleturretcontroloff|vehicleturretcontrolon|vehicleusealtblendedaudio|vehphys_clearautodisable|vehphys_crash|vehphys_disablecrashing|vehphys_enablecrashing|vehphys_launch|vehphys_setconveyorbelt|vehphys_setspeed|vehphys_starttrack|vibrate|viewkick|visiblesolid|visionsetmissilecamforplayer|visionsetnakedforplayer|visionsetnakedforplayer_lerp|visionsetnightforplayer|visionsetpainforplayer|visionsetthermalforplayer|visionsyncwithplayer|weaponlockfinalize|weaponlockfree|weaponlocknoclearance|weaponlockstart|weaponlocktargettooclose|willneverchange|withinapproxpathdist|worldpointinreticle_circle)\\b"
+        }
+      ]
     },
     "function-defs": {
       "patterns": [
         {
           "name": "meta.function.gsc",
-          "match": "^\\s*(private\\s+|autoexec\\s+|callback\\s+)*([A-Za-z_][A-Za-z0-9_]*)\\s*\\(",
-          "captures": { "2": { "name": "entity.name.function.gsc" } }
+          "match": "^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(\\()([^;\\r\\n]*?)(\\))\\s*(?://.*)?$",
+          "captures": {
+            "1": {
+              "name": "entity.name.function.gsc"
+            },
+            "2": {
+              "name": "punctuation.section.parameters.begin.bracket.round.gsc"
+            },
+            "3": {
+              "name": "variable.parameter.gsc",
+              "patterns": [
+                {
+                  "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b",
+                  "name": "variable.parameter.gsc"
+                }
+              ]
+            },
+            "4": {
+              "name": "punctuation.section.parameters.end.bracket.round.gsc"
+            },
+            "5": {
+              "patterns": [
+                {
+                  "include": "#comments"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "script-calls": {
+      "patterns": [
+        {
+          "name": "meta.script-call.gsc",
+          "match": "([A-Za-z_][A-Za-z0-9_]*(?:\\\\[A-Za-z_][A-Za-z0-9_]*)+)(::)([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "entity.name.namespace.path.gsc"
+            },
+            "2": {
+              "name": "punctuation.separator.namespace.gsc"
+            },
+            "3": {
+              "patterns": [
+                {
+                  "include": "#builtin-functions"
+                },
+                {
+                  "match": "[A-Za-z_][A-Za-z0-9_]*",
+                  "name": "entity.name.function.call.gsc"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "func-pointers": {
+      "patterns": [
+        {
+          "name": "meta.brackets.pointer.gsc",
+          "begin": "\\[\\[",
+          "end": "\\]\\]",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.section.brackets.double.begin.gsc"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.brackets.double.end.gsc"
+            }
+          },
+          "contentName": "variable.function.gsc",
+          "patterns": [
+            {
+              "include": "#strings"
+            },
+            {
+              "include": "#keywords"
+            },
+            {
+              "match": "\\.",
+              "name": "punctuation.separator.access.dot.gsc"
+            }
+          ]
         }
       ]
     },
     "function-calls": {
       "patterns": [
-        { "name": "meta.call.gsc", "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*\\(", "captures": { "1": { "name": "entity.name.function.call.gsc" } } }
-      ]
-    },
-    "scriptcalls": {
-      "patterns": [
-        { "name": "meta.script-call.gsc", "match": "[\\w\\\\]+(::)([A-Za-z_][A-Za-z0-9_]*)", "captures": { "1": { "name": "keyword.operator.double-colon.gsc" }, "2": { "name": "entity.name.function.call.gsc" } } }
+        {
+          "name": "meta.function-call.gsc",
+          "begin": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(\\()",
+          "beginCaptures": {
+            "1": {
+              "name": "entity.name.function.call.gsc"
+            },
+            "2": {
+              "name": "punctuation.section.arguments.begin.bracket.round.gsc"
+            }
+          },
+          "end": "\\)",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.arguments.end.bracket.round.gsc"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#comments"
+            },
+            {
+              "include": "#strings"
+            },
+            {
+              "include": "#numbers"
+            },
+            {
+              "include": "#vector-literals"
+            },
+            {
+              "include": "#builtin-functions"
+            },
+            {
+              "include": "#builtin-methods"
+            },
+            {
+              "include": "#keywords"
+            },
+            {
+              "include": "#script-calls"
+            },
+            {
+              "include": "#func-pointers"
+            },
+            {
+              "include": "#function-calls"
+            },
+            {
+              "include": "#operators"
+            },
+            {
+              "match": ",",
+              "name": "punctuation.separator.arguments.gsc"
+            }
+          ]
+        }
       ]
     },
     "operators": {
       "patterns": [
-        { "name": "keyword.operator.gsc", "match": "(::|->|\\+\\+|--|&&|\\|\\||==|!=|<=|>=|[=+\\-*/%!<>])" }
+        {
+          "name": "keyword.operator.assignment.augmented.gsc",
+          "match": "(?:\\+=|-=|\\*=|/=|%=|\\|=|&=|\\^=|<<=|>>=)"
+        },
+        {
+          "name": "keyword.operator.assignment.gsc",
+          "match": "="
+        },
+        {
+          "name": "keyword.operator.ternary.gsc",
+          "match": "\\?|(?<![A-Za-z0-9_]):(?![A-Za-z0-9_:])"
+        },
+        {
+          "name": "keyword.operator.comparison.gsc",
+          "match": "(?:==|!=|<=|>=|<|>)"
+        },
+        {
+          "name": "keyword.operator.logical.gsc",
+          "match": "(?:&&|\\|\\||!)"
+        },
+        {
+          "name": "keyword.operator.bitwise.gsc",
+          "match": "(?:<<|>>|&|\\||\\^|~)"
+        },
+        {
+          "name": "keyword.operator.arithmetic.gsc",
+          "match": "(?:\\+\\+|--|\\+|-|\\*|/|%)"
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.terminator.statement.gsc",
+          "match": ";"
+        },
+        {
+          "name": "punctuation.separator.access.dot.gsc",
+          "match": "\\."
+        },
+        {
+          "name": "punctuation.section.block.begin.bracket.curly.gsc",
+          "match": "{"
+        },
+        {
+          "name": "punctuation.section.block.end.bracket.curly.gsc",
+          "match": "}"
+        },
+        {
+          "name": "punctuation.section.brackets.begin.bracket.square.gsc",
+          "match": "\\["
+        },
+        {
+          "name": "punctuation.section.brackets.end.bracket.square.gsc",
+          "match": "\\]"
+        },
+        {
+          "name": "punctuation.section.parens.begin.bracket.round.gsc",
+          "match": "\\("
+        },
+        {
+          "name": "punctuation.section.parens.end.bracket.round.gsc",
+          "match": "\\)"
+        },
+        {
+          "name": "punctuation.separator.comma.gsc",
+          "match": ","
+        }
       ]
     }
   }

@@ -1,0 +1,117 @@
+{
+  "infinite loop (watch events)": {
+    "prefix": ["forinf", "loop"],
+    "body": [
+      "for ( ;; )",
+      "{",
+      "\t${1:level} waittill( \"${2:connected}\"${3:, ${4:player}} );",
+      "\t$0",
+      "}"
+    ],
+    "description": "for(;;) event-watching loop — the standard TeknoGSC pattern (see spawn_hud_welcome)"
+  },
+  "foreach": {
+    "prefix": ["foreach"],
+    "body": ["foreach ( ${1:var} in ${2:array} )", "{", "\t$0", "}"],
+    "description": "foreach over an array"
+  },
+  "foreach with key": {
+    "prefix": ["foreachk"],
+    "body": ["foreach ( ${1:key}, ${2:val} in ${3:array} )", "{", "\t$0", "}"],
+    "description": "foreach with key + value"
+  },
+  "waittill": {
+    "prefix": ["waittill"],
+    "body": ["${1:self} waittill( \"${2:event}\"${3:, ${4:arg}} );$0"],
+    "description": "wait for an event on an entity"
+  },
+  "wait": {
+    "prefix": ["wait"],
+    "body": ["wait ${1:0.05};$0"],
+    "description": "suspend the thread for N seconds"
+  },
+  "notify": {
+    "prefix": ["notify"],
+    "body": ["${1:level} notify( \"${2:event}\"${3:, ${4:arg}} );$0"],
+    "description": "send an event (wakes waittill threads)"
+  },
+  "endon guard": {
+    "prefix": ["endon"],
+    "body": ["${1:self} endon( \"${2:death}\" );$0"],
+    "description": "kill this thread when the entity receives an event"
+  },
+  "thread call": {
+    "prefix": ["thread"],
+    "body": ["${1:level} thread ${2:funcname}(${3});$0"],
+    "description": "start a thread on an entity"
+  },
+  "script call": {
+    "prefix": ["callscript"],
+    "body": ["maps\\\\mp\\\\${1:yourmod}\\\\${2:script}::${3:function}(${4});$0"],
+    "description": "qualified cross-script call — always qualify per engine rules"
+  },
+  "#include": {
+    "prefix": ["inc"],
+    "body": ["#include maps\\\\mp\\\\${1:_utility};$0"],
+    "description": "#include a script (resolved against custom_scripts\\ and stock\\)"
+  },
+  "function": {
+    "prefix": ["fun"],
+    "body": ["${1:name}(${2:args})", "{", "\t$0", "}"],
+    "description": "function definition"
+  },
+  "init (engine-token-safe)": {
+    "prefix": ["initfn"],
+    "body": ["${1:thing}_init()", "{", "\t${2:level}.${3:flag} = ${4:0};", "\t$0", "}"],
+    "description": "entry point with a SAFE prefixed name — bare init()/main() resolve to stock via token slots"
+  },
+  "iprintln": {
+    "prefix": ["ip"],
+    "body": ["iprintln( ${1:\"text\"} );$0"],
+    "description": "print to top-left of the screen"
+  },
+  "iprintlnbold": {
+    "prefix": ["ipb"],
+    "body": ["iprintlnbold( ${1:\"text\"} );$0"],
+    "description": "print bold to screen center"
+  },
+  "if / else": {
+    "prefix": ["ifel"],
+    "body": ["if ( ${1:condition} )", "{", "\t$0", "}", "else", "{", "\t", "}"],
+    "description": "if / else"
+  },
+  "switch / case": {
+    "prefix": ["switch"],
+    "body": ["switch ( ${1:value} )", "{", "case ${2:a}:", "\t$0", "\tbreak;", "default:", "\tbreak;", "}"],
+    "description": "switch with case/default"
+  },
+  "vector": {
+    "prefix": ["vec"],
+    "body": ["( ${1:0}, ${2:0}, ${3:0} )$0"],
+    "description": "vector literal"
+  },
+  "setarchive (bot control)": {
+    "prefix": ["setarch"],
+    "body": ["setarchive( \"${1:botweapon}\", ${2:slot}, ${3:\"name\"} );$0"],
+    "description": "TeknoGSC bot control via setarchive (botmovement/botaction/botweapon/botstop)"
+  },
+  "getsubstr (string char)": {
+    "prefix": ["substr"],
+    "body": ["getsubstr( ${1:name}, ${2:0}, ${3:1} )$0"],
+    "description": "substring — GSC cannot index strings (name[0] is an error)"
+  },
+  "region": {
+    "prefix": ["region"],
+    "body": ["//#region ${1:name}", "$0", "//#endregion"],
+    "description": "//#region folding markers (plain comments — #region is NOT an IW5 directive)"
+  },
+  "file header": {
+    "prefix": ["header"],
+    "body": [
+      "// ${1:file description}. TeknoGSC.",
+      "// Entry: thread maps\\\\mp\\\\yourmod\\\\${2:this}::${3:thing}_init(); from _tekno_entry.gsc",
+      ""
+    ],
+    "description": "script header with the entry-point note"
+  }
+}
