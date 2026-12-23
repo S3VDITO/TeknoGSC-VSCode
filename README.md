@@ -58,7 +58,7 @@ Each rule is an engine lesson from the TeknoGSC README or a fact verified agains
 `#define` **works** on the bundled gsc-tool 1.6.2 (constants and function-like macros substitute at preprocessing — verified in bytecode: `#define FOO 5` + `FOO` compiles to `OP_GetByte 5`) — the old "#define is an error" lesson applied to an older tool and is gone.
 
 ### Deploy
-**TeknoGSC: Deploy custom_scripts to game folder** — copies your workspace `maps/` into `<gameDir>\custom_scripts\maps` (`teknoGsc.gameDir`). Change the map or restart the server afterwards: TeknoGSC recompiles **every source on every map load**, so the deploy is live immediately — no cache, nothing stale.
+**TeknoGSC: Deploy custom_scripts to game folder** — copies your workspace `maps/` into `<gameDir>\custom_scripts\maps` (`teknoGsc.gameDir`). Change the map or restart the server afterwards: the loader's compile cache is content-hash based — a deployed (changed) file is recompiled immediately, so the deploy is live immediately and nothing stale can ever be served.
 
 ## Settings
 
